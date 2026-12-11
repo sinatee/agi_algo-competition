@@ -1,0 +1,31 @@
+{
+  "_comment": "SET tick size (price step) tables. Each table applies from effective_from (inclusive) until the next one starts. In steps, a price below `below` uses `tick`; `below: null` is the top band with no upper bound. Slippage is one tick, and a limit price must be a multiple of the tick at that price.",
+  "tables": [
+    {
+      "effective_from": "2000-01-01",
+      "steps": [
+        {"below": 2, "tick": 0.01},
+        {"below": 5, "tick": 0.02},
+        {"below": 10, "tick": 0.05},
+        {"below": 25, "tick": 0.10},
+        {"below": 100, "tick": 0.25},
+        {"below": 200, "tick": 0.50},
+        {"below": 400, "tick": 1.00},
+        {"below": null, "tick": 2.00}
+      ]
+    },
+    {
+      "effective_from": "2026-11-16",
+      "steps": [
+        {"below": 2, "tick": 0.01},
+        {"below": 10, "tick": 0.02},
+        {"below": 25, "tick": 0.05},
+        {"below": 50, "tick": 0.10},
+        {"below": 100, "tick": 0.25},
+        {"below": 200, "tick": 0.50},
+        {"below": 400, "tick": 1.00},
+        {"below": null, "tick": 2.00}
+      ]
+    }
+  ]
+}
