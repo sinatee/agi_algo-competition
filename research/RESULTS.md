@@ -58,6 +58,82 @@ A defensive book at ~60% exposure cannot match a full bull run, so the bull colu
 
 Caveat: design E was formed after seeing A, B and C, so its daily-screen edge is partly in-sample. Only the 16-day tick test is out-of-sample, and there the edge is small (0.07% of return). Treat V2 as a modest, well-supported upgrade, not a proven winner.
 
+The adaptive-bull study below tested 22 more designs against E on the same 628
+days. None passed. See that section before changing the exposure rule.
+
+## Adaptive-bull study (628 days): no upgrade, keep DefensiveCoreV2
+
+Goal: close the bull gap. E is strong in Sideways (+8.58% excess) and Bear
+(+17.87%), but its 628-day overall excess is -7.72% because the bull block
+returns only +12.91% against a +62.58% benchmark.
+
+### First, a check on the premise
+
+Cash drag is not the main cause. E's bull block earns +12.91% at 0.622 average
+exposure, so the basket alone returns about +21.6%. Even at 95% exposure the
+same basket gives about +15.5%, against a +62.6% benchmark. **Exposure alone
+recovers about 3 of the 49.7 lost points. The basket is the bigger problem.**
+
+### Designs tested (`tools/screen_daily.py`)
+
+All use inverse-vol weights. "Bull" here means a slow confirmation, not the
+SMA20 rule: F = close > SMA60 and SMA20 > SMA50; S = close > SMA60 and 60-day
+index return > 5% (the same rule that labels the Bull block).
+
+| Design | What changed | Excess | Max DD | Turnover | H1 excess | H2 excess | Verdict |
+|---|---|---|---|---|---|---|---|
+| E (V2) | reference | -7.72% | 12.27% | 8.98x | -1.39% | -6.46% | current |
+| R_ramp80/90/95 | exposure ramps 0.55 -> 0.80/0.90/0.95 on index vs SMA60 | -8.51% / -8.54% / -8.36% | 13.6-14.6% | 8.9-10.0x | -3.0% to -3.8% | -3.9% to -5.2% | worse than E in both halves |
+| F_conf85/90/95 | exposure 0.55/0.65/0.85-0.95 on slow confirmed bull | -2.53% / -1.63% / **-0.61%** | 15.0-16.0% | 10.6-11.5x | -3.02% / -3.16% / -3.35% | +1.41% / +2.61% / +4.02% | fails: worse than E in H1 by 1.6-2.0pp |
+| S_strict85/90/95 | exposure 0.85-0.95 on strict bull gate | -5.49% / -5.32% / -5.15% | 14.3-15.1% | 10.5-11.4x | -3.9% to -4.7% | -0.7% to +0.9% | fails: worse than E in H1 |
+| S_size90/95 | as S, but hold the 6 most traded names in bull | -3.72% / -2.96% | 12.9-13.2% | **13.4-13.7x** | -1.52% / -1.75% | -1.95% / -0.82% | fails: turnover > 12x, Sideways +4.24% vs +8.58% |
+| HS_size90/85 | S_size with hysteresis (on 5%, off 2%) | -3.72% / -4.23% | 12.8-12.9% | 11.1-11.5x | -1.52% / -1.41% | -1.95% / -2.66% | fails: Sideways falls to +1.62% / +2.34% |
+| G_mom60/120, H_* | risk-adjusted momentum ranking in bull | -7.53% / -4.98% | 16.5% / 12.2% | **18.7-21.8x** | -6.33% / -0.95% | +0.53% / -4.09% | reject: buys tops, Sideways -11.16% / -6.59% |
+
+Split halves: H1 = 314 days, benchmark -6.45%; H2 = 314 days, benchmark +26.31%.
+
+### Why each idea failed
+
+1. **Momentum ranking in bull: dead.** 60d and 120d risk-adjusted momentum
+   bought the tops of short rallies. Sideways excess fell to -11.16% and -6.59%
+   and turnover doubled. This idea is closed.
+2. **Smooth exposure ramp: no gain.** A gradient on index distance from SMA60
+   never reaches high exposure fast enough to matter, and it makes H1 worse.
+3. **Higher exposure alone (F): pure beta, not alpha.** At 0.95 it turns the
+   overall excess from -7.72% to -0.61%, but *all* of the gain sits in H2 (the
+   +26% benchmark half). In H1 (a -6.45% market) it is 2pp worse than E, and max
+   DD rises from 12.27% to 16.02%. It is a leveraged bet on one regime, so it
+   fails the both-halves rule.
+4. **Market-like sleeve in bull (S_size): fragile.** It looked like the best
+   idea, but it dies under three small changes:
+   - bull gate at 8% instead of 5% -> H2 excess -5.90% (was -1.95%);
+   - bull gate at 10% -> H2 excess -5.72%;
+   - 12 names instead of 6 -> overall excess -9.67%, worse than E.
+   A result that lives only at one cutoff and one basket size is noise. It also
+   breaks the 12x turnover cap (13.35x) and gives up the Sideways edge.
+5. **Hysteresis: helps churn, breaks the edge.** Turnover fell to 11.5x, but
+   Sideways excess collapsed from +8.58% to +1.62%.
+
+### Decision
+
+**No adaptive design passed. `research/AdaptiveCoreV1.py` was not created.**
+DefensiveCoreV2 stays the candidate, with the same 0.55/0.65 exposure rule.
+
+This is a real limit, not a missing parameter: a long-only, low-vol, cash-heavy
+book cannot reach a +62% bull run with 6 calm names. On this data the bull gap
+can only be bought with beta, and that beta loses in the flat and falling halves.
+
+### Next best directions (in order)
+
+1. **Keep V2 and aim at Risk Control, not Alpha.** Best Alpha needs Excess >= 0.
+   A defensive book gets that in Sideways and Bear, not in Bull. Risk Control
+   ranks by Calmar, where V2 is the best of all tested designs.
+2. **Only chase bull beta with a much longer history.** Any bull sleeve test
+   should run on 10+ years, so several real bull markets decide it. The current
+   data has one bull (2024-2026) and the gain came from that single run.
+3. **Do not add parameters from this screen.** Every serious attempt already
+   failed the split-half or turn-ver rule.
+
 ## How to run
 
 ```bash

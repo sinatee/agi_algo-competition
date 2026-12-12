@@ -124,13 +124,22 @@ def features_at(frames, day):
         if not np.isfinite(vol60) or vol60 <= 0:
             continue
 
+        vol120 = float(np.std(np.diff(np.log(close[-120:]))) * math.sqrt(TRADING_DAYS)) \
+            if len(close) >= 121 else vol60
+        ret60 = float(close[-1] / close[-61] - 1.0)
+        ret120 = float(close[-1] / close[-121] - 1.0) if len(close) >= 121 else ret60
+
         rows[sym] = {
             "close": float(close[-1]),
+            "adv20": adv20,
             "vol10": vol10,
             "vol20": vol20,
             "vol60": vol60,
+            "vol120": vol120,
             "sma50": float(np.mean(close[-50:])),
             "ret20": float(close[-1] / close[-21] - 1.0) if len(close) > 21 else 0.0,
+            "ret60": ret60,
+            "ret120": ret120,
         }
     return rows
 
@@ -196,6 +205,148 @@ def design_invvol_target(frames, index_series, day):
     inv = {s: 1.0 / rows[s]["vol60"] for s in picks}
     total = sum(inv.values())
     return {s: exposure * w / total for s, w in inv.items()}
+
+
+# ------------------------------------------------- adaptive regime designs
+def index_slow_regime(index_series, day, bear_mode="ret60"):
+    """Slow Bull confirmation and a Bear label, both from bars before `day`.
+
+    Confirmed Bull needs two slow conditions, so it does not whipsaw:
+    index close above SMA60 and SMA20 above SMA50.
+    """
+    close, _ = index_series.bars(day)
+    if len(close) < 61:
+        return "Sideways"
+    sma20 = float(np.mean(close[-20:]))
+    sma50 = float(np.mean(close[-50:]))
+    sma60 = float(np.mean(close[-60:]))
+    ret60 = float(close[-1] / close[-61] - 1.0)
+    if close[-1] > sma60 and sma20 > sma50:
+        return "Bull"
+    if bear_mode == "sma60":
+        return "Bear" if close[-1] < sma60 * 0.97 else "Sideways"
+    return "Bear" if ret60 < -0.05 else "Sideways"
+
+
+def momentum_picks(rows, slots=SLOTS, horizon=60):
+    """Risk-adjusted momentum, strongest first. Used only in confirmed Bull."""
+    key_ret = "ret60" if horizon == 60 else "ret120"
+    key_vol = "vol60" if horizon == 60 else "vol120"
+    scored = []
+    for sym, r in rows.items():
+        v = r[key_vol]
+        if v and v > 0:
+            scored.append((r[key_ret] / v, sym))
+    scored.sort(reverse=True)
+    picks = [sym for _, sym in scored][:slots]
+    for sym in low_vol_picks(rows, slots=len(rows)):
+        if len(picks) >= slots:
+            break
+        if sym not in picks:
+            picks.append(sym)
+    return picks
+
+
+def make_adaptive_design(exp_bear=0.55, exp_side=0.65, exp_bull=0.90,
+                         horizon=None, bear_mode="ret60", rank_all=False):
+    """Three-way exposure with optional momentum ranking in confirmed Bull."""
+    def _design(frames, index_series, day):
+        rows = features_at(frames, day)
+        regime = index_slow_regime(index_series, day, bear_mode=bear_mode)
+        exposure = {"Bear": exp_bear, "Sideways": exp_side, "Bull": exp_bull}[regime]
+        use_mom = horizon is not None and (regime == "Bull" or rank_all)
+        picks = momentum_picks(rows, slots=SLOTS, horizon=horizon) if use_mom \
+            else low_vol_picks(rows, vol_key="vol60")
+        if not picks:
+            return {}
+        inv = {s: 1.0 / rows[s]["vol60"] for s in picks}
+        total = sum(inv.values())
+        return {s: exposure * w / total for s, w in inv.items()}
+    return _design
+
+
+def make_ramp_design(max_exposure=0.95):
+    """Smooth exposure ramp on how far the index sits above SMA60.
+
+    No discrete Bull switch, so there is nothing to whipsaw: exposure rises
+    one step at a time while the trend builds and falls as it fades.
+    """
+    def _design(frames, index_series, day):
+        rows = features_at(frames, day)
+        close, _ = index_series.bars(day)
+        if len(close) < 61:
+            return {}
+        sma60 = float(np.mean(close[-60:]))
+        strength = (close[-1] / sma60 - 1.0) / 0.08
+        strength = min(max(strength, 0.0), 1.0)
+        exposure = BEAR_EXPOSURE + (max_exposure - BEAR_EXPOSURE) * strength
+        picks = low_vol_picks(rows, vol_key="vol60")
+        if not picks:
+            return {}
+        inv = {s: 1.0 / rows[s]["vol60"] for s in picks}
+        total = sum(inv.values())
+        return {s: exposure * w / total for s, w in inv.items()}
+    return _design
+
+
+def make_strict_design(exp_bull=0.90, basket="calm", ret_min=0.05, slots=SLOTS):
+    """Strict Bull gate: index 60-day return > ret_min and close > SMA60.
+
+    This is slower than SMA20 > SMA50, so a small rebound inside a falling
+    market does not switch the book to high exposure.
+    ``basket='size'`` swaps the calm names for the most traded names (a
+    market-like sleeve) only in the confirmed Bull.
+    """
+    def _design(frames, index_series, day):
+        rows = features_at(frames, day)
+        close, _ = index_series.bars(day)
+        if len(close) < 61:
+            return {}
+        sma60 = float(np.mean(close[-60:]))
+        ret60 = float(close[-1] / close[-61] - 1.0)
+        bull = ret60 > ret_min and close[-1] > sma60
+        bear = ret60 < -0.05
+        exposure = exp_bull if bull else (BEAR_EXPOSURE if bear else BULL_EXPOSURE)
+        if bull and basket == "size":
+            picks = [s for s, _ in sorted(rows.items(), key=lambda kv: -kv[1]["adv20"])][:slots]
+        else:
+            picks = low_vol_picks(rows, vol_key="vol60", slots=slots)
+        if not picks:
+            return {}
+        inv = {s: 1.0 / rows[s]["vol60"] for s in picks}
+        total = sum(inv.values())
+        return {s: exposure * w / total for s, w in inv.items()}
+    return _design
+
+
+def make_hyst_size_design(exp_bull=0.90, ret_on=0.05, ret_off=0.02, basket="size"):
+    """Strict bull gate with hysteresis, so the basket does not flip weekly."""
+    state = {"bull": False}
+
+    def _design(frames, index_series, day):
+        rows = features_at(frames, day)
+        close, _ = index_series.bars(day)
+        if len(close) < 61:
+            return {}
+        sma60 = float(np.mean(close[-60:]))
+        ret60 = float(close[-1] / close[-61] - 1.0)
+        if state["bull"]:
+            state["bull"] = ret60 > ret_off and close[-1] > sma60
+        else:
+            state["bull"] = ret60 > ret_on and close[-1] > sma60
+        bull = state["bull"]
+        bear = ret60 < -0.05
+        exposure = exp_bull if bull else (BEAR_EXPOSURE if bear else BULL_EXPOSURE)
+        if bull and basket == "size":
+            picks = [s for s, _ in sorted(rows.items(), key=lambda kv: -kv[1]["adv20"])][:SLOTS]
+        else:
+            picks = low_vol_picks(rows, vol_key="vol60")
+        if not picks:
+            return {}
+        inv = {s: 1.0 / rows[s]["vol60"] for s in picks}
+        total = sum(inv.values())
+        return {s: exposure * w / total for s, w in inv.items()}
+    return _design
 
 
 def design_invvol_binary(frames, index_series, day):
@@ -350,6 +501,51 @@ def main() -> int:
         ("D_lookback10", "Low-vol lookback 10d", make_lookback_design("vol10")),
         ("D_lookback20", "Low-vol lookback 20d", make_lookback_design("vol20")),
         ("D_lookback60", "Low-vol lookback 60d (same as A)", make_lookback_design("vol60")),
+        # --- adaptive designs, checked against E ---
+        ("F_conf85", "E + 0.55/0.65/0.85 slow-confirmed Bull exposure",
+         make_adaptive_design(exp_bull=0.85)),
+        ("F_conf90", "E + 0.55/0.65/0.90 slow-confirmed Bull exposure",
+         make_adaptive_design(exp_bull=0.90)),
+        ("F_conf95", "E + 0.55/0.65/0.95 slow-confirmed Bull exposure",
+         make_adaptive_design(exp_bull=0.95)),
+        ("F_conf90_smabear", "F_conf90, Bear = close < SMA60 * 0.97",
+         make_adaptive_design(exp_bull=0.90, bear_mode="sma60")),
+        ("G_mom60", "E exposure + 60d risk-adj momentum ranking in bull",
+         make_adaptive_design(horizon=60)),
+        ("G_mom120", "E exposure + 120d risk-adj momentum ranking in bull",
+         make_adaptive_design(horizon=120)),
+        ("H_conf90_mom60", "F_conf90 + 60d momentum ranking in bull",
+         make_adaptive_design(exp_bull=0.90, horizon=60)),
+        ("H_conf90_mom120", "F_conf90 + 120d momentum ranking in bull",
+         make_adaptive_design(exp_bull=0.90, horizon=120)),
+        ("H_conf95_mom120", "F_conf95 + 120d momentum ranking in bull",
+         make_adaptive_design(exp_bull=0.95, horizon=120)),
+        ("R_ramp80", "Smooth exposure ramp 0.55 -> 0.80 on index vs SMA60",
+         make_ramp_design(max_exposure=0.80)),
+        ("R_ramp90", "Smooth exposure ramp 0.55 -> 0.90 on index vs SMA60",
+         make_ramp_design(max_exposure=0.90)),
+        ("R_ramp95", "Smooth exposure ramp 0.55 -> 0.95 on index vs SMA60",
+         make_ramp_design(max_exposure=0.95)),
+        ("S_strict85", "Strict bull gate (ret60>5%, close>SMA60), exposure 0.85",
+         make_strict_design(exp_bull=0.85)),
+        ("S_strict90", "Strict bull gate, exposure 0.90",
+         make_strict_design(exp_bull=0.90)),
+        ("S_strict95", "Strict bull gate, exposure 0.95",
+         make_strict_design(exp_bull=0.95)),
+        ("S_size90", "Strict bull gate + most-traded basket in bull, 0.90",
+         make_strict_design(exp_bull=0.90, basket="size")),
+        ("S_size95", "Strict bull gate + most-traded basket in bull, 0.95",
+         make_strict_design(exp_bull=0.95, basket="size")),
+        ("S_size90_r8", "As S_size90, bull needs ret60 > 8%",
+         make_strict_design(exp_bull=0.90, basket="size", ret_min=0.08)),
+        ("S_size90_r10", "As S_size90, bull needs ret60 > 10%",
+         make_strict_design(exp_bull=0.90, basket="size", ret_min=0.10)),
+        ("HS_size90", "S_size90 with hysteresis: on 5%, off 2%",
+         make_hyst_size_design(exp_bull=0.90, ret_on=0.05, ret_off=0.02)),
+        ("HS_size85", "Hysteresis size basket, exposure 0.85",
+         make_hyst_size_design(exp_bull=0.85, ret_on=0.05, ret_off=0.02)),
+        ("S_size90_12slots", "S_size90 with 12 slots instead of 6 (noise check)",
+         make_strict_design(exp_bull=0.90, basket="size", slots=12)),
     ]
 
     results = {}
@@ -372,7 +568,16 @@ def main() -> int:
             mask = regimes_slice == name
             per_regime[name] = block_stats(sim["returns"][mask], bench[mask], sim["exposure"][mask])
             per_regime[name]["days"] = int(mask.sum())
-        results[key] = {"label": label, "overall": overall, "regimes": per_regime, "days": n}
+        half = n // 2
+        halves = {}
+        for label, sl in (("H1", slice(0, half)), ("H2", slice(half, None))):
+            halves[label] = block_stats(
+                sim["returns"][sl], bench[sl], sim["exposure"][sl]
+            )
+        results[key] = {
+            "label": label, "overall": overall, "regimes": per_regime,
+            "halves": halves, "days": n,
+        }
 
     lines = []
     lines.append("# Daily screener: defensive designs across regimes\n")
@@ -411,40 +616,61 @@ def main() -> int:
                 f"{r['excess']:+.2f}% | {r['dd']:.2f}% | {r['calmar']:+.2f} | {r['exposure']:.3f} |"
             )
 
+    lines.append("\n## Split-half check (out-of-sample style)\n")
+    half_split = results["E_invvol_binary"]["days"] // 2
+    lines.append(
+        f"The window is cut in two ({half_split} days each). A design must beat the "
+        "current one in both halves to count as a real upgrade, not a fit to one period.\n"
+    )
+    lines.append("| Design | H1 Total | H1 Excess | H2 Total | H2 Excess |")
+    lines.append("|---|---|---|---|---|")
+    for key, res in results.items():
+        h1, h2 = res["halves"]["H1"], res["halves"]["H2"]
+        lines.append(
+            f"| {key} | {h1['total']:+.2f}% | {h1['excess']:+.2f}% | "
+            f"{h2['total']:+.2f}% | {h2['excess']:+.2f}% |"
+        )
+
     lines.append("\n## Verdict rule\n")
     lines.append(
         "A design is stable only if: (1) average exposure >= 0.50, (2) annual turnover "
         "no more than 1.2x the current design (no added churn), (3) its regime excess is "
         "no worse than the current design in every regime (0.25pp tolerance for noise), "
-        "and (4) its excess is positive in Sideways and Bear. A ~60% invested defensive "
-        "book cannot match a full bull run, so positive bull excess is not a fair bar.\n"
+        "(4) its excess is positive in Sideways and Bear, and (5) it is no worse than "
+        "the current design in *both* halves of the window (both-halves rule, 0.25pp "
+        "tolerance). A ~60% invested defensive book cannot match a full bull run, so "
+        "positive bull excess is not a fair bar.\n"
     )
 
     base = results["A_lowvol60_sma20"]["regimes"]
     base_turnover = results["A_lowvol60_sma20"]["overall"]["turnover_x"]
     stable = []
+    base_halves = results["A_lowvol60_sma20"]["halves"]
     for key, res in results.items():
         o = res["overall"]
         r = res["regimes"]
+        h = res["halves"]
         ok = (
             o["exposure"] >= 0.50
             and o["turnover_x"] <= base_turnover * 1.2
             and all(r[name]["excess"] >= base[name]["excess"] - 0.25 for name in ("Bull", "Sideways", "Bear"))
             and r["Sideways"]["excess"] > 0
             and r["Bear"]["excess"] > 0
+            and all(h[x]["excess"] >= base_halves[x]["excess"] - 0.25 for x in ("H1", "H2"))
         )
         if ok:
             worst = min(r["Bull"]["excess"], r["Sideways"]["excess"], r["Bear"]["excess"])
-            stable.append((key, o["excess"], r["Bear"]["excess"], worst, r["Bear"]["dd"]))
+            stable.append((key, o["excess"], r["Bear"]["excess"], worst, r["Bear"]["dd"], o["dd"], o["turnover_x"]))
     stable.sort(key=lambda t: (t[2], t[1]), reverse=True)
 
     lines.append("## Stable designs ranked (worst regime first)\n")
     if stable:
-        lines.append("| Rank | Design | Bear excess | Worst-regime excess | Overall excess | Bear Max DD |")
-        lines.append("|---|---|---|---|---|---|")
-        for rank, (key, exc, bear_exc, worst, bear_dd) in enumerate(stable, 1):
+        lines.append("| Rank | Design | Bear excess | Worst-regime excess | Overall excess | Bear Max DD | Max DD | Turnover |")
+        lines.append("|---|---|---|---|---|---|---|---|")
+        for rank, (key, exc, bear_exc, worst, bear_dd, dd, to) in enumerate(stable, 1):
             lines.append(
-                f"| {rank} | {key} | {bear_exc:+.2f}% | {worst:+.2f}% | {exc:+.2f}% | {bear_dd:.2f}% |"
+                f"| {rank} | {key} | {bear_exc:+.2f}% | {worst:+.2f}% | {exc:+.2f}% | "
+                f"{bear_dd:.2f}% | {dd:.2f}% | {to:.2f}x |"
             )
     else:
         lines.append("No design passed the stability rule. Do not upgrade yet.\n")
