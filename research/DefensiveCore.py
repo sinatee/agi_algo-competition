@@ -164,6 +164,7 @@ class DefensiveCore(Strategy_template):
         if day != self._day:
             self._day = day
             self._buys_today = 0
+            self._last_buy.clear()
 
         hhmm = ts_str[11:16]
         if hhmm < self.TRADE_START or hhmm > self.TRADE_END:
@@ -197,6 +198,8 @@ class DefensiveCore(Strategy_template):
                 return
 
         # ---- entry ------------------------------------------------------
+        if self._sell_day.get(symbol) == day:
+            return  # no same-day re-entry after an exit
         if symbol not in self.plan["picks"]:
             return
         if self._buys_today >= self.MAX_BUYS_PER_DAY:
