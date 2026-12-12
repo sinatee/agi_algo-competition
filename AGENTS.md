@@ -42,4 +42,7 @@ Every candidate strategy must pass all gates on out-of-sample / tick backtests:
 ## 5. Verification Workflow
 Before considering any strategy change done:
 1. Run `python3 tools/validate_submission.py` to check static CI rules (add `--dry-run` when dependencies are installed).
-2. Run `python3 tools/backtest.py --strategy <ClassName> --team <TeamName> --days all` to verify gates, metrics, round-trip `MATCH`, and zero unexpected errors.
+2. Run `python3 tools/backtest.py --strategy <ClassName> --team <TeamName> --days all --json-out research/results/<ClassName>.json` to verify gates, metrics, round-trip `MATCH`, and zero unexpected errors.
+3. Add or update the row for `<ClassName>` in `research/RESULTS.md` from that JSON.
+
+`result/` is git-ignored, so `research/results/*.json` is the tracked record of every run. Always save `--json-out` there and keep `research/RESULTS.md` current.
