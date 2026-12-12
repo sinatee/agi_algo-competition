@@ -49,14 +49,10 @@ class BaselineLowVolSwing(Strategy_template):
 
     def __init__(self, handler):
         super().__init__("baseline", "BaselineLowVolSwing", handler, timeframe="1min")
-        self._plan = self._build_daily_plan()
         self._last_order_bar = None
         self._orders_today = 0
-
-    @classmethod
-    def _build_daily_plan(cls):
-        # Note: called inside __init__ before class is returned; use self/cls safely
-        return None
+        # History only returns bars before today, so the plan is fixed for the day.
+        self._plan = self._get_or_build_plan()
 
     def _get_or_build_plan(self):
         set50_hist = self.handler.get_historical_data("SET50", 60, "1D")
@@ -154,9 +150,6 @@ class BaselineLowVolSwing(Strategy_template):
         return ("10:02" <= hhmm <= "12:28") or ("14:32" <= hhmm <= "16:28")
 
     def on_data(self, bar):
-        if self._plan is None:
-            self._plan = self._get_or_build_plan()
-
         ts_str = bar["Timestamp"]
         if not self._is_continuous_session(ts_str):
             return
@@ -183,7 +176,7 @@ class BaselineLowVolSwing(Strategy_template):
             lots = self.handler.get_stock_by_symbol(symbol)
             if not lots:
                 return
-            avg_cost = sum(s.get_buy_price() * s.get_volume() for s in lots) / held_vol
+            avg_cost = sum(s.get_buy_price() * s.get_actual_vol() for s in lots) / held_vol
             ret = price / avg_cost - 1.0 if avg_cost > 0 else 0.0
 
             should_sell = False
