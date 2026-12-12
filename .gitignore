@@ -1,0 +1,19 @@
+# Python / environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Simulation outputs & logs
+result/
+*.log
+
+# Local research artifacts / temp data
+research/outputs/
+research/tmp/
+.DS_Store
