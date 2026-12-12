@@ -9,6 +9,8 @@ description: >-
 
 Run headless multi-day simulations using [tools/backtest.py](../../../tools/backtest.py) instead of editing [TradingSimulation.ipynb](../../../TradingSimulation.ipynb).
 
+> See [research/market_notes.md](../../../research/market_notes.md) for observed SET50 regime context, round-trip fee/tick-slippage math, and exposure trade-offs.
+
 ## Steps
 
 1. **Prototype safely outside `strategy/`:**
