@@ -228,6 +228,65 @@ If a V3 is wanted later, the only candidate worth one more test is the rank
 buffer with 7 slots, checked on the tick backtest and on 10+ years of data to
 see if its Calmar gain and its Bear cost are real.
 
+## Tick test (16 days): DefensiveCoreV3 wins, partial sells lose
+
+Date range 2026-09-09 -> 2026-09-30 (all 16 tick days), `tools/backtest.py --days all`.
+
+| Metric | V2 (6 slots) | V3 (7 slots + rank buffer #12) |
+|---|---|---|
+| Common Criteria | 5/5 PASS | 5/5 PASS |
+| Total Return | -2.4658% | **-2.0794%** |
+| Excess vs SET50 | +1.6337% | **+2.0201%** |
+| Max DD | 2.55% | **2.08%** |
+| Calmar | -0.9685 | -1.0000 |
+| Win rate | 69.23% | **84.21%** |
+| Round-Trips | 26 | 19 |
+| Expected Payoff | 1150.79 | **1995.08** |
+| Avg exposure | 0.6111 | 0.5864 |
+| Buys / Sells | 130 / 14 | 124 / 6 |
+
+Cause of the gain: fewer rotation exits (14 sells -> 6). The basket stops
+flipping between near-tied names such as ADVANC and BDMS.
+
+### The decisive check: one fresh process per day
+
+`_plan_cache` is a class attribute. In the local runner the process lives
+for all days, so the basket refreshes about weekly. If the live runner starts
+a fresh process each day, the basket refreshes daily. V2 loses its edge there:
+
+| Process model | V2 | V3 |
+|---|---|---|
+| One process, all days | TR -2.4658%, payoff 1150.79, 26 RT | TR -2.0794%, payoff 1995.08, 19 RT |
+| Fresh process per day | TR -2.4638%, payoff **-212.36**, gates **FAIL** | TR -2.1384%, payoff 1995.08, gates **PASS** |
+
+V3 keeps the same payoff in both models, because the hysteresis decides the
+basket from the real holdings and not from the cache key. So V3 removes the
+plan-cadence risk that V2 carries.
+
+### Rejected: repeated IOC sells on the same day
+
+`research/V2PartialSell_test.py` let a sell repeat every 10 minutes while
+shares remained, keeping only the same-day re-buy block. It hurts:
+
+| | V2 | Repeat sells |
+|---|---|---|
+| Total Return | -2.4658% | -2.4353% |
+| Sells | 14 | 51 |
+| Round-Trips | 26 | 50 |
+| Expected Payoff | 1150.79 | **-460.89** |
+| Common Criteria | 5/5 PASS | **FAIL** (payoff) |
+
+The fast repeat sells close losing lots at the worst price of the day. The
+remainder that V2 carries into the next day is the better outcome. File
+deleted.
+
+### Caveat
+
+16 tick days are one path. On the 628-day daily screen the same idea raised
+Calmar (0.55 -> 1.21) but cost Bear return (-7.76% vs -6.09%). Treat V3 as the
+stronger candidate on the tick sample and on process-model safety, not as a
+proven edge in every regime.
+
 ## How to run
 
 ```bash
