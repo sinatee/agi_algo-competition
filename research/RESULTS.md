@@ -12,6 +12,7 @@ Raw reports live in `research/results/<Name>.json`, written by
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | DefensiveCore (V1) | 5 / 5 | false | -2.5324% | +1.5671% | 2.54% | -0.9976 | 0.6160 | 7 | 24 | 1404.77 | 19.18 | Equal-weight calm basket. Beats the benchmark by 1.57%. Win rate 70.8%, 0 error log entries. |
 | DefensiveCoreV2 | 5 / 5 | false | -2.4658% | +1.6337% | 2.55% | -0.9685 | 0.6111 | 7 | 26 | 1150.79 | 16.53 | Same basket, inverse-vol sizes. Slightly better return, excess and Calmar than V1. Lower payoff and slightly higher DD. 0 error log entries. |
+| **DefensiveCoreV3** | 5 / 5 | false | **-2.0794%** | **+2.0201%** | **2.08%** | -1.0000 | 0.5864 | 7 | 19 | **1995.08** | 18.14 | Best of the four. V2 plus 7 slots and the rank buffer (#12). Fewer rotation sells (6 vs 14), so the payoff and the win rate jump. Same result if the runner starts a fresh process each day. 0 error log entries. |
 | BaselineLowVolSwing | 4 / 5 | false | -4.4151% | -0.3156% | 4.42% | -1.0000 | 0.7332 | 13 | 29 | -3320.15 | 32.89 | Rejected: fails `expected_payoff_gt_0`. Win rate 27.6%. 2 error log entries: TISCO buy orders skipped on the daily volume cap. |
 
 Benchmark over the window: SET50 -4.0995%, Max DD 4.10%. Max DD limit is 1.5x benchmark = 6.1492%.
