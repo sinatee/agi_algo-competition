@@ -6,8 +6,8 @@ import numpy as np
 from strategy.Strategies_template import Strategy_template
 
 
-class DefensiveCoreV3_test(Strategy_template):
-    """TEST ONLY - DefensiveCoreV2 + TOP_N=7 and rank-buffer hysteresis.
+class DefensiveCoreV3(Strategy_template):
+    """DefensiveCoreV2 + TOP_N=7 and rank-buffer hysteresis.
 
     Two changes against V2:
       1. SLOTS 6 -> 7 (TOP_N = 7).
@@ -46,12 +46,11 @@ class DefensiveCoreV3_test(Strategy_template):
     BUY_GAP_MIN = 10
     MAX_BUYS_PER_DAY = 8
     MAX_ORDER_PCT_ADV = 0.05
-    FILL_FRACTION = 0.90
 
     _plan_cache = {}
 
     def __init__(self, handler):
-        super().__init__("v3_test", "DefensiveCoreV3_test", handler, timeframe="1min")
+        super().__init__("def_core_v3", "DefensiveCoreV3", handler, timeframe="1min")
         self._day = None
         self._buys_today = 0
         self._sell_day = {}

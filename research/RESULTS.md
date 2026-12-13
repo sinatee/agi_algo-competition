@@ -221,6 +221,8 @@ Full 628-day return with this engine: V2 +7.05%, benchmark +18.06%, max DD
 ### Decision
 
 **DefensiveCoreV2 is already our safest version. Freeze it. No V3 was created.**
+(This decision is for the 20-day gate test only. The later tick test below
+promoted a V3: 7 slots plus the rank buffer.)
 The 20-day gate risk is dominated by Expected Payoff > 0, which no minimal
 parameter change fixes without a cost on the 628-day run.
 
@@ -230,7 +232,12 @@ see if its Calmar gain and its Bear cost are real.
 
 ## Tick test (16 days): DefensiveCoreV3 wins, partial sells lose
 
+Final file: `research/DefensiveCoreV3.py`, class `DefensiveCoreV3`. The first copy
+was `research/DefensiveCoreV3_test.py` (class `DefensiveCoreV3_test`). That test
+file is deleted. The two names give the same results.
+
 Date range 2026-09-09 -> 2026-09-30 (all 16 tick days), `tools/backtest.py --days all`.
+Report: `research/results/DefensiveCoreV3.json`.
 
 | Metric | V2 (6 slots) | V3 (7 slots + rank buffer #12) |
 |---|---|---|
@@ -294,4 +301,8 @@ python tools/screen_daily.py --out research/results/screen_daily.md
 python tools/stress_20d.py --out research/results/stress_20d.md
 python tools/validate_submission.py --file research/DefensiveCoreV2.py --dry-run
 python tools/backtest.py --file research/DefensiveCoreV2.py --days all --team def_core_v2 --json-out research/results/DefensiveCoreV2.json
+
+# Candidate for promotion
+python tools/validate_submission.py --file research/DefensiveCoreV3.py --team def_core_v3 --dry-run
+python tools/backtest.py --file research/DefensiveCoreV3.py --days all --team def_core_v3 --json-out research/results/DefensiveCoreV3.json
 ```
