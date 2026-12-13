@@ -134,10 +134,105 @@ can only be bought with beta, and that beta loses in the flat and falling halves
 3. **Do not add parameters from this screen.** Every serious attempt already
    failed the split-half or turn-ver rule.
 
+## Rolling 20-day gate stress test: DefensiveCoreV2 holds
+
+`tools/stress_20d.py` slides a 20-trading-day window (the length of the real
+competition) over the same 628 days: 122 windows, step 5 days, 31 of them with
+no overlap. Full output: `research/results/stress_20d.md`.
+
+**Model limits (read first).** This is a daily-bar test. Take profit and stop
+loss fire on the daily close, not on the first tick that touches the level. The
+tick simulator fills intraday, so the number of round-trips, the win rate and
+the payoff here are approximations. Use the table to compare designs and to
+measure gate risk, not as a tick backtest.
+
+### Gate pass rate, DefensiveCoreV2
+
+| Gate | Overlapping windows (122) | Independent windows (31) |
+|---|---|---|
+| Stocks traded >= 5 | 100.0% | 100.0% |
+| Portfolio Max DD < 1.5x benchmark DD | 96.7% | 96.8% |
+| Round-Trips >= 5 | 89.3% | 93.5% |
+| Average exposure >= 50% | 100.0% | 100.0% |
+| Expected Payoff > 0 | 61.5% | 61.3% |
+| **All 5 gates** | **51.6%** | **54.8%** |
+
+Median overlapping window: Calmar -0.05, win rate 70.7%, total return -0.07%,
+9 round-trips, exposure 0.595. Median non-overlapping window: Calmar +0.16,
+win rate 75.0%, total return +0.20%.
+
+### Which gate fails and why
+
+- **Expected Payoff > 0 is the one real risk.** It is the only blocker in 34.4%
+  of windows. The cause is the payoff ratio, not the win rate: a +2.5% win
+  against a -5.0% stop needs more than 2 wins per loss to break even. A 20-day
+  window holds about 9 round-trips, so one or two stops can turn the average
+  negative. Win rate stays near 63-70%, yet the mean still lands below zero in
+  about 4 of 10 windows.
+- **Round-Trips >= 5 is a mild risk** (10.7% of windows). Quiet weeks produce
+  fewer than 5 closed lots. More slots fix it.
+- **Stocks >= 5 and exposure >= 50% are safe** (100%). Exposure only looked
+  risky until the model refilled to target every day, as the real strategy does.
+- **The DD gate is safe** (96.7%). Benchmark DD is often small, so the limit is
+  tight, but a 0.55-0.65 book stays under it.
+- **By regime:** Bull 64.8%, Sideways 52.9%, Bear 5.9% pass. Bear windows fail
+  almost only on payoff: a defensive book still loses money on most 20-day
+  slices of a falling market, so its closed lots average negative.
+
+### Hardening tweaks tested
+
+| Variant | 5/5 pass (122) | 5/5 pass (31 indep.) | 628-day Calmar | 628-day Bear DD | Verdict |
+|---|---|---|---|---|---|
+| DefensiveCoreV2 | 51.6% | 54.8% | +0.55 | 9.34% | baseline |
+| 7 slots | 54.9% | 51.6% | +0.55 | 9.03% | no gain |
+| 8 slots | 55.7% | 51.6% | +0.42 | 9.97% | worse Calmar |
+| Rank buffer (rotate past #12) | 50.0% | 51.6% | +1.85 | 7.87% | RT gate drops |
+| 7 slots + rank buffer | 56.6% | 58.1% | +1.21 | 8.62% | 1 window, noise |
+| TP 1.5% | 59.0% | 54.8% | +0.24 | 9.32% | worse Calmar |
+| TP 1.5% + rank buffer | 62.3% | 58.1% | +0.77 | 8.02% | 1 window, noise |
+| TP 2.0% | 59.0% | 54.8% | +0.66 | 9.08% | noise, 628-day return falls to +8.14% |
+| Stop -3.5% | 45.1% | 45.2% | +0.05 | 10.02% | worse |
+| Stop -6.0% | 51.6% | 54.8% | +0.52 | 9.69% | no gain |
+| TP 4.0% | 39.3% | 38.7% | +0.90 | 9.34% | fewer round-trips |
+
+Full 628-day return with this engine: V2 +7.05%, benchmark +18.06%, max DD
+12.84%, payoff 2209 THB, win rate 62.9%.
+
+### Findings
+
+1. **No variant clearly improves the 20-day gate pass rate.** The best is 1
+   window out of 31 (58.1% vs 54.8%). With 31 windows the standard error is
+   about 9 points, so this is noise, not an upgrade.
+2. **The failure mode is structural, not a parameter.** Expected Payoff > 0
+   fails because of the +2.5% / -5.0% payoff ratio in a 20-day slice. Every
+   attempt to fix it by moving TP or SL either left the gate rate flat or hurt
+   the 628-day result. A smaller stop triggers more often, so the win rate drops
+   and the mean gets worse.
+3. **Rank-buffer hysteresis is the only idea with a real edge, but not in
+   gates.** It lifts 628-day Calmar from 0.55 to 1.85, drops max DD to 9.55%
+   and lifts payoff to 5813 THB, with turnover near 4x. But it lowers the
+   Round-Trips >= 5 pass rate to 82.0%. The daily screener also shows a Bear
+   cost: bear return -7.76% vs -6.09% for V2, bear excess +16.20% vs +17.87%.
+   So it is not a free win, and it fails the screener's "no worse in every
+   regime" rule on Bear.
+4. **Risk Control is still the realistic award.** Median 20-day Calmar is
+   positive for V2 (+0.16) and the DD gate almost never fails.
+
+### Decision
+
+**DefensiveCoreV2 is already our safest version. Freeze it. No V3 was created.**
+The 20-day gate risk is dominated by Expected Payoff > 0, which no minimal
+parameter change fixes without a cost on the 628-day run.
+
+If a V3 is wanted later, the only candidate worth one more test is the rank
+buffer with 7 slots, checked on the tick backtest and on 10+ years of data to
+see if its Calmar gain and its Bear cost are real.
+
 ## How to run
 
 ```bash
 python tools/screen_daily.py --out research/results/screen_daily.md
+python tools/stress_20d.py --out research/results/stress_20d.md
 python tools/validate_submission.py --file research/DefensiveCoreV2.py --dry-run
 python tools/backtest.py --file research/DefensiveCoreV2.py --days all --team def_core_v2 --json-out research/results/DefensiveCoreV2.json
 ```

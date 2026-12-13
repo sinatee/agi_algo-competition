@@ -362,6 +362,39 @@ def design_invvol_binary(frames, index_series, day):
     return {s: exposure * w / total for s, w in inv.items()}
 
 
+def make_hyst_design(slots=SLOTS, buffer=6):
+    """Low-vol basket with a rank buffer: keep a held name until it drops out.
+
+    A name is sold only when its calm rank falls past ``slots + buffer``.
+    This cuts rotation churn. The state is rebuilt on every run.
+    """
+    state = {"held": []}
+
+    def _design(frames, index_series, day):
+        rows = features_at(frames, day)
+        _, _, above = index_state(index_series, day)
+        exposure = BULL_EXPOSURE if above else BEAR_EXPOSURE
+        calm = sorted(rows.items(), key=lambda kv: kv[1]["vol60"])
+        calm = [s for s, _ in calm]
+        vetoed = [s for s in calm if rows[s]["close"] > rows[s]["sma50"] * 0.95]
+        order = vetoed + [s for s in calm if s not in vetoed]
+        rank = {s: i for i, s in enumerate(order)}
+        keep = [s for s in state["held"] if s in rank and rank[s] < slots + buffer]
+        picks = keep[:slots]
+        for s in order:
+            if len(picks) >= slots:
+                break
+            if s not in picks:
+                picks.append(s)
+        state["held"] = picks
+        if not picks:
+            return {}
+        inv = {s: 1.0 / rows[s]["vol60"] for s in picks}
+        total = sum(inv.values())
+        return {s: exposure * w / total for s, w in inv.items()}
+    return _design
+
+
 def make_lookback_design(vol_key):
     def _design(frames, index_series, day):
         rows = features_at(frames, day)
@@ -501,6 +534,9 @@ def main() -> int:
         ("D_lookback10", "Low-vol lookback 10d", make_lookback_design("vol10")),
         ("D_lookback20", "Low-vol lookback 20d", make_lookback_design("vol20")),
         ("D_lookback60", "Low-vol lookback 60d (same as A)", make_lookback_design("vol60")),
+        ("E_hyst12", "E + rank buffer: rotate only past rank 12", make_hyst_design()),
+        ("E_hyst12_s7", "E with 7 slots + rank buffer 5 (rotate past rank 12)",
+         make_hyst_design(slots=7, buffer=5)),
         # --- adaptive designs, checked against E ---
         ("F_conf85", "E + 0.55/0.65/0.85 slow-confirmed Bull exposure",
          make_adaptive_design(exp_bull=0.85)),
