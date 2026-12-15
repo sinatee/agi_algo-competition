@@ -1,5 +1,7 @@
 # Experiment Results
 
+For the idea and rules of each strategy, read `research/STRATEGIES.md`.
+
 All tick runs cover the full window `2026-09-09 -> 2026-09-30` (16 trading days).
 Raw reports live in `research/results/<Name>.json`, written by
 `python tools/backtest.py --file research/<Name>.py --days all --team <team> --json-out research/results/<Name>.json`.
