@@ -2,9 +2,13 @@
 
 For the idea and rules of each strategy, read `research/STRATEGIES.md`.
 
-All tick runs cover the full window `2026-09-09 -> 2026-09-30` (16 trading days).
-Raw reports live in `research/results/<Name>.json`, written by
-`python tools/backtest.py --file research/<Name>.py --days all --team <team> --json-out research/results/<Name>.json`.
+The first tick window was `2026-09-09 -> 2026-09-30` (16 trading days).
+New data arrived on 2026-12-15 and extends the tick set to
+`2026-09-09 -> 2026-12-14` (64 trading days, 48 new days).
+See the "64-day tick test" section below for the new results.
+
+Raw reports live in `research/results/`. The 16-day reports keep their old
+names. The 64-day reports have the suffix `_64d`.
 
 `result/` is git-ignored. The JSON files here are the tracked record.
 
@@ -20,6 +24,45 @@ Raw reports live in `research/results/<Name>.json`, written by
 Benchmark over the window: SET50 -4.0995%, Max DD 4.10%. Max DD limit is 1.5x benchmark = 6.1492%.
 
 **V1 vs V2 on 16 days:** V2 is ahead by 0.07% of return and by 0.03 of Calmar. That gap is small enough to be noise on 16 days. The daily screen below is the real evidence for the upgrade.
+
+## 64-day tick test (new data, 2026-09-09 -> 2026-12-14)
+
+Data: `marketInfo/tradeSim_ticks.zip` and `marketInfo/tradeSim_history.zip`,
+extracted on top of `marketInfo/` on 2026-12-15.
+Ticks: 64 days. Daily history and benchmark: now end 2026-12-14.
+The 48 new tick days cover 2026-10-01 -> 2026-12-14, and include the SET
+tick-size change on 2026-11-16.
+The universe did not change: the same 48 symbols.
+
+Reports: `research/results/<Name>_64d.json`.
+Benchmark over 64 days: SET50 -8.7133%, Max DD 10.8563%.
+The Max DD limit is 1.5x benchmark = 16.2844%.
+
+| Strategy | Gates Passed | Total Return | Excess Return | Max DD | Calmar Ratio | Avg Exposure | Stocks | Round-Trips | Expected Payoff | Win Rate | Errors |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| DefensiveCore (V1) | 4 / 5 | -2.7404% | +5.9729% | 4.24% | -0.6470 | 0.5979 | 12 | 157 | **-1950.52** | 33.12% | 0 |
+| DefensiveCoreV2 | 4 / 5 | -2.2609% | +6.4524% | 4.13% | -0.5476 | 0.6616 | 13 | 185 | **-1140.78** | 41.62% | 0 |
+| **DefensiveCoreV3** | 4 / 5 | **-1.3354%** | **+7.3778%** | **3.44%** | **-0.3885** | 0.5619 | 11 | 152 | **-988.85** | 53.29% | 0 |
+| BaselineLowVolSwing | 4 / 5 | -4.9385% | +3.7747% | 7.33% | -0.6737 | 0.8163 | 29 | 412 | **-1236.34** | 61.65% | 6 |
+
+All four strategies FAIL one gate: `expected_payoff_gt_0`.
+All round-trip checks are MATCH.
+BaselineLowVolSwing has 6 error log entries (volume-cap skips on TISCO, BH,
+SCC and BDMS). The other three have 0 error log entries.
+
+**What the new data says**
+
+1. **V3 is still the best of the four on return, excess, max DD and Calmar.**
+   It lost only 1.34% while the benchmark fell 8.71%.
+2. **The payoff gate failed for every strategy.** In the first 16 days V3 had
+   19 round-trips and a payoff of +1995.08. In the next 48 days the book added
+   133 round-trips and the payoff fell to -988.85.
+   A +2.5% win against a -5.0% stop needs more than 2 wins per loss.
+   Over more days, the losses outweigh the wins.
+3. **The first 16 days of the 64-day run match the old 16-day run exactly.**
+   The data update did not change old results.
+4. **The daily history and the daily screen are not re-run yet.** The daily
+   screen and stress test below still use data up to 2026-11-06.
 
 ## Daily screen (628 days, 2023-09-21 -> 2026-11-06)
 
@@ -299,6 +342,13 @@ proven edge in every regime.
 
 ## How to run
 
+```bash
+# 64-day tick runs (new data, all 64 days)
+python tools/backtest.py --file research/DefensiveCore.py --days all --team def_core --json-out research/results/DefensiveCore_64d.json
+python tools/backtest.py --file research/DefensiveCoreV2.py --days all --team def_core_v2 --json-out research/results/DefensiveCoreV2_64d.json
+python tools/backtest.py --file research/DefensiveCoreV3.py --days all --team def_core_v3 --json-out research/results/DefensiveCoreV3_64d.json
+python tools/backtest.py --file research/BaselineLowVolSwing.py --days all --team baseline_lvswing --json-out research/results/BaselineLowVolSwing_64d.json
+```
 ```bash
 python tools/screen_daily.py --out research/results/screen_daily.md
 python tools/stress_20d.py --out research/results/stress_20d.md
