@@ -230,6 +230,29 @@ Because no fix passes 5/5 on the 64-day tick run, the slice tests and the
 fresh-process-per-day check were not run for the candidates. **Decision: keep
 DefensiveCoreV3. No `research/DefensiveCoreV4.py` was created.**
 
+## Rejected final candidate: CandNoAvgDown (2026-12-15)
+
+Rule change tested: same as V3, but skip refill buys when held > 0 and
+price < average cost. Test file was deleted after the IS test.
+
+Recheck of V3 on the 44-day IS ticks matches the stored report: 120 closed
+lots, payoff -1,051.66, Avg Exposure 0.5707. In that 44-day log, losing lots
+averaged 1,920 shares vs 1,465 shares for winning lots. Also, 145 of 196
+refill buys occurred while price was below average cost. The claim direction
+holds on the 44-day log. The earlier 64-day diagnostic reported 2,213 vs
+1,237 shares; that log is no longer on disk after cleanup.
+
+| Candidate (44-day IS) | Gates | Return | Excess | Max DD | Avg Exp | RT | Win | Payoff |
+|---|---|---|---|---|---|---|---|---|
+| DefensiveCoreV3 | 4/5 | -1.6508% | +4.2353% | 3.44% | 0.5707 | 120 | 42.50% | -1,051.66 |
+| CandNoAvgDown | 2/5 (payoff, exposure) | -0.4278% | +5.4583% | 1.61% | **0.3435** | 28 | 46.43% | **+677.73** |
+
+IS payoff improves and drawdown falls, but Avg Exposure drops to 0.3435.
+That is below the 54% safety floor and below the 0.50 exposure gate. Many
+positions stay open (68 open lots vs 28 closed lots) because the strategy
+stops adding to them. Per the rule, the full 11-step suite was not run.
+**Decision: delete the candidate. Freeze DefensiveCoreV3 for submission.**
+
 ## Updated daily baseline (652 days, 2024-04-01 -> 2026-12-14)
 
 Both tools were re-run on 2026-12-15 on the refreshed daily history.
