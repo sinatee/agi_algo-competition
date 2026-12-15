@@ -1,0 +1,101 @@
+{
+  "strategy_file": "research/DefensiveCoreV3.py",
+  "class_name": "DefensiveCoreV3",
+  "team_name": "def_core_v3",
+  "days": [
+    "2026-12-14"
+  ],
+  "total_seconds": 67.69,
+  "max_day_seconds": 67.69,
+  "common_criteria_pass": false,
+  "alpha_award_eligible": false,
+  "gates": {
+    "distinct_stocks_ge_5": {
+      "passed": true,
+      "value": 12,
+      "threshold": ">= 5"
+    },
+    "max_dd_lt_1_5x_benchmark": {
+      "passed": true,
+      "value": 3.5,
+      "threshold": "< 16.2844"
+    },
+    "round_trips_ge_5": {
+      "passed": true,
+      "value": 137,
+      "threshold": ">= 5"
+    },
+    "avg_exposure_ge_0_50": {
+      "passed": true,
+      "value": 0.5626,
+      "threshold": ">= 0.50"
+    },
+    "expected_payoff_gt_0": {
+      "passed": false,
+      "value": -1770.54,
+      "threshold": "> 0"
+    }
+  },
+  "summary": {
+    "Owner": "def_core_v3",
+    "Number of Stocks": 111,
+    "Total Cost": 5624057.01,
+    "Unrealized P&L": -2572.01,
+    "Unrealized %": -0.05,
+    "Realized P&L": -236365.36,
+    "Cash Balance": 4139577.63,
+    "Net Asset Value": 9761062.63,
+    "Max NAV": 10000000.0,
+    "Min NAV": 9649830.63,
+    "Max Drawdown (%)": 3.5,
+    "Relative Drawdown": 0.035016937259900384,
+    "Calmar Ratio": -0.6823479944464663,
+    "Previous Day Max DD (%)": 3.5,
+    "Buy Order Count": 248,
+    "Sell Order Count": 102,
+    "Round-Trip Count": 137,
+    "Profitable Round-Trips": 60,
+    "Win Rate": 43.79562043795621,
+    "Expected Payoff": -1770.54,
+    "Avg Gain": 2623.44,
+    "Avg Loss": 5194.42,
+    "Average Exposure": 0.5626,
+    "Return rate": -2.3893736910950767,
+    "Benchmark Return": -8.71327534947278,
+    "Benchmark Max DD": 10.856277583882697,
+    "Excess Return": 6.323901658377704
+  },
+  "distinct_stocks_traded": 12,
+  "round_trip_check": {
+    "University": "",
+    "Team": "def_core_v3",
+    "First day": "2026-09-09",
+    "Last day": "2026-12-14",
+    "Days": 55,
+    "Closed lots (table)": 137,
+    "Closed lots (engine)": 137,
+    "Open lots (table)": 111,
+    "Open lots (engine)": 111,
+    "Lots that differ": 0,
+    "Unmatched sell volume": 0,
+    "Result": "MATCH"
+  },
+  "error_log_count": 0,
+  "error_log_tail": [],
+  "daily": [
+    {
+      "date": "2026-12-14",
+      "seconds": 67.69,
+      "nav": 9761062.63,
+      "cash": 4139577.63,
+      "return_pct": -2.3894,
+      "benchmark_return_pct": -8.7133,
+      "excess_return_pct": 6.3239,
+      "max_dd_pct": 3.5,
+      "benchmark_max_dd_pct": 10.8563,
+      "round_trips": 137,
+      "avg_exposure": 0.5626,
+      "holdings": 7
+    }
+  ]
+}

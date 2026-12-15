@@ -1,0 +1,75 @@
+{
+  "slice": 1,
+  "days": [
+    "2026-09-09",
+    "2026-09-10",
+    "2026-09-11",
+    "2026-09-14",
+    "2026-09-15",
+    "2026-09-16",
+    "2026-09-17",
+    "2026-09-18",
+    "2026-09-21",
+    "2026-09-22",
+    "2026-09-23",
+    "2026-09-24",
+    "2026-09-25",
+    "2026-09-28",
+    "2026-09-29",
+    "2026-09-30",
+    "2026-10-01",
+    "2026-10-02",
+    "2026-10-05",
+    "2026-10-06"
+  ],
+  "first_day": "2026-09-09",
+  "last_day": "2026-10-06",
+  "gates": {
+    "distinct_stocks_ge_5": {
+      "passed": true,
+      "value": 7,
+      "threshold": ">= 5"
+    },
+    "max_dd_lt_1_5x_benchmark": {
+      "passed": true,
+      "value": 2.42,
+      "threshold": "< 6.1493"
+    },
+    "round_trips_ge_5": {
+      "passed": true,
+      "value": 37,
+      "threshold": ">= 5"
+    },
+    "avg_exposure_ge_0_50": {
+      "passed": true,
+      "value": 0.5857,
+      "threshold": ">= 0.50"
+    },
+    "expected_payoff_gt_0": {
+      "passed": false,
+      "value": -41.82,
+      "threshold": "> 0"
+    }
+  },
+  "common_criteria_pass": false,
+  "distinct_stocks_traded": 7,
+  "summary": {
+    "Return rate": -2.4163014305,
+    "Benchmark Return": -2.938,
+    "Excess Return": 0.5217,
+    "Max Drawdown (%)": 2.42,
+    "Benchmark Max DD": 4.0995,
+    "Calmar Ratio": -1.0,
+    "Win Rate": 43.2,
+    "Round-Trip Count": 37,
+    "Profitable Round-Trips": 16,
+    "Expected Payoff": -41.82,
+    "Average Exposure": 0.5857,
+    "Buy Order Count": 127,
+    "Sell Order Count": 15,
+    "Realized P&L": -25653.78,
+    "Unrealized P&L": -215976.37,
+    "Net Asset Value": 9758369.86
+  },
+  "round_trip_result": "MATCH"
+}

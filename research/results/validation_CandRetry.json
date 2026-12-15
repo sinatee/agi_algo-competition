@@ -1,0 +1,814 @@
+{
+  "name": "CandRetry",
+  "strategy_file": "research/CandRetry.py",
+  "team": "cand_retry",
+  "constants": {
+    "SLOTS": 7,
+    "KEEP_RANK": 12,
+    "TAKE_PROFIT": 0.025,
+    "STOP_LOSS": -0.05,
+    "EXPOSURE_BEAR": 0.55,
+    "EXPOSURE_BULL": 0.65,
+    "TREND_BREAK": 0.92
+  },
+  "step1_costs": {
+    "commission_rate": 0.00157,
+    "vat": 0.07,
+    "fee_per_side_pct": 0.16799,
+    "fee_round_trip_pct": 0.33598,
+    "sample_price": 100.0,
+    "sample_buy_fill": 100.5,
+    "sample_sell_fill": 99.75,
+    "sample_tick_round_trip_cost_pct": 1.0791820820204023,
+    "daily_round_trip_cost_pct": 0.35000000000000003,
+    "swap": "N/A (cash stocks, long-only)",
+    "pass": true
+  },
+  "step2_is_window": {
+    "days": 44,
+    "first": "2026-09-09",
+    "last": "2026-11-12",
+    "fraction_pct": 68.75,
+    "purpose": "diagnosis and candidate selection only"
+  },
+  "step3_oos_window": {
+    "days": 20,
+    "first": "2026-11-13",
+    "last": "2026-12-14",
+    "fraction_pct": 31.25,
+    "includes_tick_size_change_2026_11_16": true,
+    "held_out": true
+  },
+  "tick_reports": {
+    "full": {
+      "missing": false,
+      "path": "/root/kgi_algo_competition/research/results/CandRetry_64d.json",
+      "days": 64,
+      "first_day": "2026-09-09",
+      "last_day": "2026-12-14",
+      "common_pass": false,
+      "gates_passed": 4,
+      "gates": {
+        "distinct_stocks_ge_5": true,
+        "max_dd_lt_1_5x_benchmark": true,
+        "round_trips_ge_5": true,
+        "avg_exposure_ge_0_50": true,
+        "expected_payoff_gt_0": false
+      },
+      "return_pct": -4.170956750280019,
+      "benchmark_pct": -8.71327534947278,
+      "excess_pct": 4.542318599192762,
+      "max_dd_pct": 4.84,
+      "benchmark_dd_pct": 10.856277583882697,
+      "calmar": -0.8619309181816746,
+      "avg_exposure": 0.5516,
+      "round_trips": 332,
+      "win_rate": 56.92771084337349,
+      "expected_payoff": -1175.82,
+      "avg_gain": 1404.74,
+      "avg_loss": 4586.49,
+      "distinct_stocks": 13,
+      "errors": 0,
+      "round_trip_result": "MATCH",
+      "total_seconds": 2133.87,
+      "max_day_seconds": 66.07,
+      "avg_rt_per_20d": 103.75
+    },
+    "is": {
+      "missing": false,
+      "path": "/root/kgi_algo_competition/research/results/CandRetry_is44.json",
+      "days": 44,
+      "first_day": "2026-09-09",
+      "last_day": "2026-11-12",
+      "common_pass": false,
+      "gates_passed": 4,
+      "gates": {
+        "distinct_stocks_ge_5": true,
+        "max_dd_lt_1_5x_benchmark": true,
+        "round_trips_ge_5": true,
+        "avg_exposure_ge_0_50": true,
+        "expected_payoff_gt_0": false
+      },
+      "return_pct": -2.5176625193,
+      "benchmark_pct": -5.8861,
+      "excess_pct": 3.3684,
+      "max_dd_pct": 3.96,
+      "benchmark_dd_pct": 7.8666,
+      "calmar": -0.6351232920061334,
+      "avg_exposure": 0.5521,
+      "round_trips": 253,
+      "win_rate": 65.6,
+      "expected_payoff": -684.45,
+      "avg_gain": 0.0,
+      "avg_loss": 0.0,
+      "distinct_stocks": 12,
+      "errors": 0,
+      "round_trip_result": "MATCH",
+      "total_seconds": null,
+      "max_day_seconds": null
+    },
+    "oos": {
+      "missing": false,
+      "path": "/root/kgi_algo_competition/research/results/CandRetry_oos20.json",
+      "days": 20,
+      "first_day": "2026-11-13",
+      "last_day": "2026-12-14",
+      "common_pass": false,
+      "gates_passed": 4,
+      "gates": {
+        "distinct_stocks_ge_5": true,
+        "max_dd_lt_1_5x_benchmark": true,
+        "round_trips_ge_5": true,
+        "avg_exposure_ge_0_50": true,
+        "expected_payoff_gt_0": false
+      },
+      "return_pct": -1.928705657790005,
+      "benchmark_pct": -3.5414979658338086,
+      "excess_pct": 1.6127923080438036,
+      "max_dd_pct": 2.69,
+      "benchmark_dd_pct": 5.826123428370774,
+      "calmar": -0.7166616936652774,
+      "avg_exposure": 0.5249,
+      "round_trips": 52,
+      "win_rate": 21.153846153846153,
+      "expected_payoff": -2332.35,
+      "avg_gain": 2614.2,
+      "avg_loss": 3659.47,
+      "distinct_stocks": 9,
+      "errors": 0,
+      "round_trip_result": "MATCH",
+      "total_seconds": 912.2,
+      "max_day_seconds": 149.4
+    },
+    "fresh": {
+      "missing": false,
+      "path": "/root/kgi_algo_competition/research/results/CandRetry_fresh64.json",
+      "days": 64,
+      "first_day": "2026-09-09",
+      "last_day": "2026-12-14",
+      "common_pass": false,
+      "gates_passed": 4,
+      "gates": {
+        "distinct_stocks_ge_5": true,
+        "max_dd_lt_1_5x_benchmark": true,
+        "round_trips_ge_5": true,
+        "avg_exposure_ge_0_50": true,
+        "expected_payoff_gt_0": false
+      },
+      "return_pct": -2.9834178487100638,
+      "benchmark_pct": -8.71327534947278,
+      "excess_pct": 5.7298575007627175,
+      "max_dd_pct": 3.94,
+      "benchmark_dd_pct": 10.856277583882697,
+      "calmar": -0.7568460394331488,
+      "avg_exposure": 0.5539,
+      "round_trips": 297,
+      "win_rate": 59.59595959595959,
+      "expected_payoff": -844.85,
+      "avg_gain": 1376.75,
+      "avg_loss": 4121.71,
+      "distinct_stocks": 14,
+      "errors": 0,
+      "round_trip_result": "MATCH",
+      "total_seconds": 84.05,
+      "max_day_seconds": 84.04
+    }
+  },
+  "step4_sensitivity": {
+    "rows": [
+      {
+        "param": "TAKE_PROFIT",
+        "sign": "minus",
+        "mult": 0.8,
+        "status": "done",
+        "gates_passed": 4,
+        "common_pass": false,
+        "payoff": -1044.87,
+        "payoff_positive": false,
+        "return_pct": -4.423353499810062,
+        "max_dd_pct": 5.02,
+        "path": "/root/kgi_algo_competition/research/results/CandRetry_sens_TAKE_PROFIT_minus.json"
+      },
+      {
+        "param": "TAKE_PROFIT",
+        "sign": "plus",
+        "mult": 1.2,
+        "status": "done",
+        "gates_passed": 4,
+        "common_pass": false,
+        "payoff": -901.69,
+        "payoff_positive": false,
+        "return_pct": -2.905188334540017,
+        "max_dd_pct": 4.0,
+        "path": "/root/kgi_algo_competition/research/results/CandRetry_sens_TAKE_PROFIT_plus.json"
+      },
+      {
+        "param": "STOP_LOSS",
+        "sign": "minus",
+        "mult": 0.8,
+        "status": "done",
+        "gates_passed": 4,
+        "common_pass": false,
+        "payoff": -978.64,
+        "payoff_positive": false,
+        "return_pct": -4.016658707700018,
+        "max_dd_pct": 4.97,
+        "path": "/root/kgi_algo_competition/research/results/CandRetry_sens_STOP_LOSS_minus.json"
+      },
+      {
+        "param": "STOP_LOSS",
+        "sign": "plus",
+        "mult": 1.2,
+        "status": "done",
+        "gates_passed": 4,
+        "common_pass": false,
+        "payoff": -753.47,
+        "payoff_positive": false,
+        "return_pct": -3.281389205910005,
+        "max_dd_pct": 4.49,
+        "path": "/root/kgi_algo_competition/research/results/CandRetry_sens_STOP_LOSS_plus.json"
+      }
+    ],
+    "all_pass": false,
+    "complete": true
+  },
+  "daily_full": {
+    "total": 16.727377362625106,
+    "bench": 16.97566285301877,
+    "excess": -0.24828549039366266,
+    "dd": 10.981478439663572,
+    "bdd": 28.520946376857047,
+    "calmar": 1.523235460009478,
+    "exposure": 0.6005217279564302,
+    "rt": 410,
+    "payoff": 4115.914246402473,
+    "win_rate": 69.51219512195121,
+    "stocks": 26,
+    "traded": 565371007.85,
+    "rt_per_year": 158.46625766871165
+  },
+  "step5_sample_size": {
+    "daily_rt_per_year": 158.46625766871165,
+    "daily_rt_target_100_per_year": true,
+    "tick_rt_per_20d": {
+      "is": {
+        "days": 44,
+        "round_trips": 253,
+        "rt_per_20d": 115.0,
+        "meets_5_per_20d": true
+      },
+      "oos": {
+        "days": 20,
+        "round_trips": 52,
+        "rt_per_20d": 52.0,
+        "meets_5_per_20d": true
+      },
+      "full": {
+        "days": 64,
+        "round_trips": 332,
+        "rt_per_20d": 103.75,
+        "meets_5_per_20d": true
+      }
+    }
+  },
+  "step6_regimes": {
+    "Bull": {
+      "days": 257,
+      "return_pct": 18.123491126095637,
+      "benchmark_pct": 62.57553662014832,
+      "excess_pct": -44.45204549405268,
+      "max_dd_pct": 4.408296190381944,
+      "benchmark_max_dd_pct": 10.49015116811728
+    },
+    "Sideways": {
+      "days": 278,
+      "return_pct": 5.738629982173626,
+      "benchmark_pct": -4.391094716824595,
+      "excess_pct": 10.12972469899822,
+      "max_dd_pct": 4.292204584698367,
+      "benchmark_max_dd_pct": 12.465207963611235
+    },
+    "Bear": {
+      "days": 117,
+      "return_pct": -6.544949873109662,
+      "benchmark_pct": -24.672555878405355,
+      "excess_pct": 18.127606005295693,
+      "max_dd_pct": 7.893184547269283,
+      "benchmark_max_dd_pct": 26.44090589515703
+    }
+  },
+  "step7_years": {
+    "2024": {
+      "days": 181,
+      "complete_year": false,
+      "return_pct": -0.682054614125005,
+      "benchmark_pct": 7.321088097014483,
+      "excess_pct": -8.003142711139489,
+      "max_dd_pct": 4.98320445267082,
+      "calmar": -0.1368706864434286
+    },
+    "2025": {
+      "days": 242,
+      "complete_year": true,
+      "return_pct": 2.598426452388214,
+      "benchmark_pct": -7.786102865718425,
+      "excess_pct": 10.384529318106638,
+      "max_dd_pct": 8.329176166352104,
+      "calmar": 0.3119668020572359
+    },
+    "2026": {
+      "days": 229,
+      "complete_year": false,
+      "return_pct": 14.552428648918859,
+      "benchmark_pct": 18.31105579953811,
+      "excess_pct": -3.7586271506192537,
+      "max_dd_pct": 4.292719855242622,
+      "calmar": 3.3900252379959617
+    }
+  },
+  "step8_tick_live": {
+    "full64_present": true,
+    "full64_5of5": false,
+    "full64_errors_zero": true,
+    "full64_rt_match": true,
+    "fresh_present": true,
+    "fresh_5of5": false,
+    "fresh_errors_zero": true,
+    "fresh_rt_match": true
+  },
+  "step9_cost_stress": {
+    "1.5": {
+      "round_trip_cost_pct": 0.525,
+      "total": 11.253136853812196,
+      "excess": -5.722525999206574,
+      "dd": 12.11822073136003,
+      "calmar": 0.9286129625193957,
+      "payoff": 2799.238440495048,
+      "win_rate": 68.21515892420538,
+      "rt": 409
+    },
+    "2.0": {
+      "round_trip_cost_pct": 0.7000000000000001,
+      "total": 6.049034902250061,
+      "excess": -10.926627950768708,
+      "dd": 13.235271207138243,
+      "calmar": 0.45703898375634383,
+      "payoff": 1537.4132433985337,
+      "win_rate": 67.97066014669927,
+      "rt": 409
+    }
+  },
+  "step10_monte_carlo": {
+    "label": "/root/kgi_algo_competition/result_val_oos/cand_retry",
+    "n_trades": 52,
+    "resamples": 1000,
+    "available": true,
+    "prob_payoff_gt_0": 0.001,
+    "mean_payoff": -2332.3483681634634,
+    "p95_worst_dd_pct": 1.7808020312296045,
+    "mean_worst_dd_pct": 1.2122108165698395
+  },
+  "step11_walk_forward": {
+    "overlapping": {
+      "windows": 127,
+      "all5_pass_pct": 58.26771653543307,
+      "pass_rate_pct": {
+        "stocks5": 100.0,
+        "dd": 100.0,
+        "rt5": 92.1259842519685,
+        "exposure": 100.0,
+        "payoff": 62.99212598425197
+      },
+      "median_calmar": 0.02664752792823577,
+      "median_win_rate": 76.92307692307693,
+      "median_return": 0.04595751225000555
+    },
+    "independent": {
+      "windows": 32,
+      "all5_pass_pct": 59.375,
+      "pass_rate_pct": {
+        "stocks5": 100.0,
+        "dd": 100.0,
+        "rt5": 93.75,
+        "exposure": 100.0,
+        "payoff": 62.5
+      },
+      "median_calmar": 0.04226338787543142,
+      "median_win_rate": 75.0,
+      "median_return": 0.059138968937499925
+    }
+  },
+  "step2_is_diagnostic": null,
+  "key_checks": {
+    "oos_20d_5of5": false,
+    "full_64d_5of5": false,
+    "fresh_per_day_5of5": false,
+    "sensitivity_20pct_pass": false,
+    "tick_errors_zero": true
+  },
+  "candidate_passes_all_key_checks": false,
+  "baseline": {
+    "name": "DefensiveCoreV3",
+    "strategy_file": "research/DefensiveCoreV3.py",
+    "team": "DefensiveCoreV3",
+    "constants": {
+      "SLOTS": 7,
+      "KEEP_RANK": 12,
+      "TAKE_PROFIT": 0.025,
+      "STOP_LOSS": -0.05,
+      "EXPOSURE_BEAR": 0.55,
+      "EXPOSURE_BULL": 0.65,
+      "TREND_BREAK": 0.92
+    },
+    "step1_costs": {
+      "commission_rate": 0.00157,
+      "vat": 0.07,
+      "fee_per_side_pct": 0.16799,
+      "fee_round_trip_pct": 0.33598,
+      "sample_price": 100.0,
+      "sample_buy_fill": 100.5,
+      "sample_sell_fill": 99.75,
+      "sample_tick_round_trip_cost_pct": 1.0791820820204023,
+      "daily_round_trip_cost_pct": 0.35000000000000003,
+      "swap": "N/A (cash stocks, long-only)",
+      "pass": true
+    },
+    "step2_is_window": {
+      "days": 44,
+      "first": "2026-09-09",
+      "last": "2026-11-12",
+      "fraction_pct": 68.75,
+      "purpose": "diagnosis and candidate selection only"
+    },
+    "step3_oos_window": {
+      "days": 20,
+      "first": "2026-11-13",
+      "last": "2026-12-14",
+      "fraction_pct": 31.25,
+      "includes_tick_size_change_2026_11_16": true,
+      "held_out": true
+    },
+    "tick_reports": {
+      "full": {
+        "missing": false,
+        "path": "/root/kgi_algo_competition/research/results/DefensiveCoreV3_64d.json",
+        "days": 64,
+        "first_day": "2026-09-09",
+        "last_day": "2026-12-14",
+        "common_pass": false,
+        "gates_passed": 4,
+        "gates": {
+          "distinct_stocks_ge_5": true,
+          "max_dd_lt_1_5x_benchmark": true,
+          "round_trips_ge_5": true,
+          "avg_exposure_ge_0_50": true,
+          "expected_payoff_gt_0": false
+        },
+        "return_pct": -1.3354493721050025,
+        "benchmark_pct": -8.71327534947278,
+        "excess_pct": 7.377825977367778,
+        "max_dd_pct": 3.44,
+        "benchmark_dd_pct": 10.856277583882697,
+        "calmar": -0.38854322569918914,
+        "avg_exposure": 0.5619,
+        "round_trips": 152,
+        "win_rate": 53.289473684210535,
+        "expected_payoff": -988.85,
+        "avg_gain": 2479.17,
+        "avg_loss": 4945.32,
+        "distinct_stocks": 11,
+        "errors": 0,
+        "round_trip_result": "MATCH",
+        "total_seconds": 1877.11,
+        "max_day_seconds": 52.81,
+        "avg_rt_per_20d": 47.5
+      },
+      "is": {
+        "missing": false,
+        "path": "/root/kgi_algo_competition/research/results/DefensiveCoreV3_is44.json",
+        "days": 44,
+        "first_day": "2026-09-09",
+        "last_day": "2026-11-12",
+        "common_pass": false,
+        "gates_passed": 4,
+        "gates": {
+          "distinct_stocks_ge_5": true,
+          "max_dd_lt_1_5x_benchmark": true,
+          "round_trips_ge_5": true,
+          "avg_exposure_ge_0_50": true,
+          "expected_payoff_gt_0": false
+        },
+        "return_pct": -1.6507726971099899,
+        "benchmark_pct": -5.8861004930474765,
+        "excess_pct": 4.235327795937486,
+        "max_dd_pct": 3.44,
+        "benchmark_dd_pct": 7.866600188355209,
+        "calmar": -0.4802851849188895,
+        "avg_exposure": 0.5707,
+        "round_trips": 120,
+        "win_rate": 42.5,
+        "expected_payoff": -1051.66,
+        "avg_gain": 1954.83,
+        "avg_loss": 3273.85,
+        "distinct_stocks": 10,
+        "errors": 0,
+        "round_trip_result": "MATCH",
+        "total_seconds": 1274.35,
+        "max_day_seconds": 55.09
+      },
+      "oos": {
+        "missing": false,
+        "path": "/root/kgi_algo_competition/research/results/DefensiveCoreV3_oos20.json",
+        "days": 20,
+        "first_day": "2026-11-13",
+        "last_day": "2026-12-14",
+        "common_pass": false,
+        "gates_passed": 4,
+        "gates": {
+          "distinct_stocks_ge_5": true,
+          "max_dd_lt_1_5x_benchmark": true,
+          "round_trips_ge_5": true,
+          "avg_exposure_ge_0_50": true,
+          "expected_payoff_gt_0": false
+        },
+        "return_pct": -1.107273322264906,
+        "benchmark_pct": -3.5414979658338086,
+        "excess_pct": 2.4342246435689026,
+        "max_dd_pct": 2.62,
+        "benchmark_dd_pct": 5.826123428370774,
+        "calmar": -0.42316572443100675,
+        "avg_exposure": 0.5442,
+        "round_trips": 25,
+        "win_rate": 0.0,
+        "expected_payoff": -2647.54,
+        "avg_gain": 0.0,
+        "avg_loss": 2647.54,
+        "distinct_stocks": 8,
+        "errors": 0,
+        "round_trip_result": "MATCH",
+        "total_seconds": 939.06,
+        "max_day_seconds": 135.08
+      },
+      "fresh": {
+        "missing": false,
+        "path": "/root/kgi_algo_competition/research/results/DefensiveCoreV3_fresh64.json",
+        "days": 64,
+        "first_day": "2026-09-09",
+        "last_day": "2026-12-14",
+        "common_pass": false,
+        "gates_passed": 4,
+        "gates": {
+          "distinct_stocks_ge_5": true,
+          "max_dd_lt_1_5x_benchmark": true,
+          "round_trips_ge_5": true,
+          "avg_exposure_ge_0_50": true,
+          "expected_payoff_gt_0": false
+        },
+        "return_pct": -2.3893736910950767,
+        "benchmark_pct": -8.71327534947278,
+        "excess_pct": 6.323901658377704,
+        "max_dd_pct": 3.5,
+        "benchmark_dd_pct": 10.856277583882697,
+        "calmar": -0.6823479944464663,
+        "avg_exposure": 0.5626,
+        "round_trips": 137,
+        "win_rate": 43.79562043795621,
+        "expected_payoff": -1770.54,
+        "avg_gain": 2623.44,
+        "avg_loss": 5194.42,
+        "distinct_stocks": 12,
+        "errors": 0,
+        "round_trip_result": "MATCH",
+        "total_seconds": 67.69,
+        "max_day_seconds": 67.69
+      }
+    },
+    "step4_sensitivity": {
+      "rows": [
+        {
+          "param": "TAKE_PROFIT",
+          "sign": "minus",
+          "mult": 0.8,
+          "status": "done",
+          "gates_passed": 4,
+          "common_pass": false,
+          "payoff": -1316.23,
+          "payoff_positive": false,
+          "return_pct": -2.3702555702450496,
+          "max_dd_pct": 3.43,
+          "path": "/root/kgi_algo_competition/research/results/DefensiveCoreV3_sens_TAKE_PROFIT_minus.json"
+        },
+        {
+          "param": "TAKE_PROFIT",
+          "sign": "plus",
+          "mult": 1.2,
+          "status": "done",
+          "gates_passed": 4,
+          "common_pass": false,
+          "payoff": -981.11,
+          "payoff_positive": false,
+          "return_pct": -1.3763090838350356,
+          "max_dd_pct": 3.42,
+          "path": "/root/kgi_algo_competition/research/results/DefensiveCoreV3_sens_TAKE_PROFIT_plus.json"
+        },
+        {
+          "param": "STOP_LOSS",
+          "sign": "minus",
+          "mult": 0.8,
+          "status": "done",
+          "gates_passed": 4,
+          "common_pass": false,
+          "payoff": -694.99,
+          "payoff_positive": false,
+          "return_pct": -1.1117974887300284,
+          "max_dd_pct": 3.22,
+          "path": "/root/kgi_algo_competition/research/results/DefensiveCoreV3_sens_STOP_LOSS_minus.json"
+        },
+        {
+          "param": "STOP_LOSS",
+          "sign": "plus",
+          "mult": 1.2,
+          "status": "done",
+          "gates_passed": 4,
+          "common_pass": false,
+          "payoff": -1085.47,
+          "payoff_positive": false,
+          "return_pct": -1.1491882730549947,
+          "max_dd_pct": 3.19,
+          "path": "/root/kgi_algo_competition/research/results/DefensiveCoreV3_sens_STOP_LOSS_plus.json"
+        }
+      ],
+      "all_pass": false,
+      "complete": true
+    },
+    "daily_full": {
+      "total": 16.727377362625106,
+      "bench": 16.97566285301877,
+      "excess": -0.24828549039366266,
+      "dd": 10.981478439663572,
+      "bdd": 28.520946376857047,
+      "calmar": 1.523235460009478,
+      "exposure": 0.6005217279564302,
+      "rt": 410,
+      "payoff": 4115.914246402473,
+      "win_rate": 69.51219512195121,
+      "stocks": 26,
+      "traded": 565371007.85,
+      "rt_per_year": 158.46625766871165
+    },
+    "step5_sample_size": {
+      "daily_rt_per_year": 158.46625766871165,
+      "daily_rt_target_100_per_year": true,
+      "tick_rt_per_20d": {
+        "is": {
+          "days": 44,
+          "round_trips": 120,
+          "rt_per_20d": 54.54545454545454,
+          "meets_5_per_20d": true
+        },
+        "oos": {
+          "days": 20,
+          "round_trips": 25,
+          "rt_per_20d": 25.0,
+          "meets_5_per_20d": true
+        },
+        "full": {
+          "days": 64,
+          "round_trips": 152,
+          "rt_per_20d": 47.5,
+          "meets_5_per_20d": true
+        }
+      }
+    },
+    "step6_regimes": {
+      "Bull": {
+        "days": 257,
+        "return_pct": 18.123491126095637,
+        "benchmark_pct": 62.57553662014832,
+        "excess_pct": -44.45204549405268,
+        "max_dd_pct": 4.408296190381944,
+        "benchmark_max_dd_pct": 10.49015116811728
+      },
+      "Sideways": {
+        "days": 278,
+        "return_pct": 5.738629982173626,
+        "benchmark_pct": -4.391094716824595,
+        "excess_pct": 10.12972469899822,
+        "max_dd_pct": 4.292204584698367,
+        "benchmark_max_dd_pct": 12.465207963611235
+      },
+      "Bear": {
+        "days": 117,
+        "return_pct": -6.544949873109662,
+        "benchmark_pct": -24.672555878405355,
+        "excess_pct": 18.127606005295693,
+        "max_dd_pct": 7.893184547269283,
+        "benchmark_max_dd_pct": 26.44090589515703
+      }
+    },
+    "step7_years": {
+      "2024": {
+        "days": 181,
+        "complete_year": false,
+        "return_pct": -0.682054614125005,
+        "benchmark_pct": 7.321088097014483,
+        "excess_pct": -8.003142711139489,
+        "max_dd_pct": 4.98320445267082,
+        "calmar": -0.1368706864434286
+      },
+      "2025": {
+        "days": 242,
+        "complete_year": true,
+        "return_pct": 2.598426452388214,
+        "benchmark_pct": -7.786102865718425,
+        "excess_pct": 10.384529318106638,
+        "max_dd_pct": 8.329176166352104,
+        "calmar": 0.3119668020572359
+      },
+      "2026": {
+        "days": 229,
+        "complete_year": false,
+        "return_pct": 14.552428648918859,
+        "benchmark_pct": 18.31105579953811,
+        "excess_pct": -3.7586271506192537,
+        "max_dd_pct": 4.292719855242622,
+        "calmar": 3.3900252379959617
+      }
+    },
+    "step8_tick_live": {
+      "full64_present": true,
+      "full64_5of5": false,
+      "full64_errors_zero": true,
+      "full64_rt_match": true,
+      "fresh_present": true,
+      "fresh_5of5": false,
+      "fresh_errors_zero": true,
+      "fresh_rt_match": true
+    },
+    "step9_cost_stress": {
+      "1.5": {
+        "round_trip_cost_pct": 0.525,
+        "total": 11.253136853812196,
+        "excess": -5.722525999206574,
+        "dd": 12.11822073136003,
+        "calmar": 0.9286129625193957,
+        "payoff": 2799.238440495048,
+        "win_rate": 68.21515892420538,
+        "rt": 409
+      },
+      "2.0": {
+        "round_trip_cost_pct": 0.7000000000000001,
+        "total": 6.049034902250061,
+        "excess": -10.926627950768708,
+        "dd": 13.235271207138243,
+        "calmar": 0.45703898375634383,
+        "payoff": 1537.4132433985337,
+        "win_rate": 67.97066014669927,
+        "rt": 409
+      }
+    },
+    "step10_monte_carlo": {
+      "available": false,
+      "label": "missing"
+    },
+    "step11_walk_forward": {
+      "overlapping": {
+        "windows": 127,
+        "all5_pass_pct": 58.26771653543307,
+        "pass_rate_pct": {
+          "stocks5": 100.0,
+          "dd": 100.0,
+          "rt5": 92.1259842519685,
+          "exposure": 100.0,
+          "payoff": 62.99212598425197
+        },
+        "median_calmar": 0.02664752792823577,
+        "median_win_rate": 76.92307692307693,
+        "median_return": 0.04595751225000555
+      },
+      "independent": {
+        "windows": 32,
+        "all5_pass_pct": 59.375,
+        "pass_rate_pct": {
+          "stocks5": 100.0,
+          "dd": 100.0,
+          "rt5": 93.75,
+          "exposure": 100.0,
+          "payoff": 62.5
+        },
+        "median_calmar": 0.04226338787543142,
+        "median_win_rate": 75.0,
+        "median_return": 0.059138968937499925
+      }
+    },
+    "step2_is_diagnostic": null,
+    "key_checks": {
+      "oos_20d_5of5": false,
+      "full_64d_5of5": false,
+      "fresh_per_day_5of5": false,
+      "sensitivity_20pct_pass": false,
+      "tick_errors_zero": true
+    },
+    "candidate_passes_all_key_checks": false
+  }
+}

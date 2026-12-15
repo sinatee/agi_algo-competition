@@ -61,8 +61,209 @@ SCC and BDMS). The other three have 0 error log entries.
    Over more days, the losses outweigh the wins.
 3. **The first 16 days of the 64-day run match the old 16-day run exactly.**
    The data update did not change old results.
-4. **The daily history and the daily screen are not re-run yet.** The daily
-   screen and stress test below still use data up to 2026-11-06.
+4. **The daily history and daily tools were re-run on 2026-12-15.** The
+   updated results (652 days, to 2026-12-14) are in the next section.
+   The older 628-day sections below are kept for history.
+
+## 11-step validation worklow (new, 2026-12-15)
+
+Checklist: `research/VALIDATION_CHECKLIST.md`. Runner: `tools/validate_checklist.py`.
+Reports: `research/results/validation_DefensiveCoreV3.json` and
+`research/results/validation_CandRetry.json`.
+
+### Data split and IS candidate selection
+
+- Tick days: 64 (`2026-09-09 -> 2026-12-14`).
+- In-sample: first 44 days (`2026-09-09 -> 2026-11-12`, 68.8%).
+- Out-of-sample: last 20 days (`2026-11-13 -> 2026-12-14`, 31.2%). It
+  includes the 2026-11-16 SET tick-size change.
+
+IS exit diagnostic for V3 (120 closed lots, 44-day fresh tick run):
+
+| Exit cause | Lots | Win rate | Avg P&L (THB) | Total P&L (THB) |
+|---|---|---|---|---|
+| Take-profit (+2.5%) | 51 | 100.0% | +1,954.83 | +99,696.32 |
+| Stop-loss (-5.0%) | 69 | 0.0% | -3,273.85 | -225,895.56 |
+| Rotation (primary) | 0 | - | - | - |
+
+The #1 structural cause is the payoff asymmetry: each stop-loss is larger
+than each take-profit and loss lots are bigger. Rotation is not the cause.
+
+Minimal exit fixes tested on the 44-day IS ticks. V3 selection rules
+(60-day low vol, inverse-vol sizes, 7 slots, rank buffer #12) are unchanged.
+
+| Candidate | IS Gates | IS Return | IS Excess | IS Max DD | IS Avg Exp | IS RT | IS Win | IS Payoff |
+|---|---|---|---|---|---|---|---|---|
+| DefensiveCoreV3 | 4/5 | -1.6508% | +4.2353% | 3.44% | 0.5707 | 120 | 42.50% | -1,051.66 |
+| TP 5.0% (CandTP50) | 4/5 | -1.7755% | +4.1106% | 3.40% | 0.5756 | 88 | 22.70% | -1,758.65 |
+| TP 4.0% (CandTP40) | 4/5 | -1.8505% | +4.0356% | 3.42% | 0.5746 | 97 | 28.87% | -1,589.56 |
+| Same-day exit retry (CandRetry) | 4/5 | -2.5177% | +3.3684% | 3.96% | 0.5521 | 253 | 65.60% | **-684.45** |
+| TP 5.0% + exit retry | 4/5 | -1.9084% | +3.9777% | 3.84% | 0.5726 | 177 | 43.50% | -1,227.02 |
+
+No candidate passes the IS payoff gate. `CandRetry` has the least-negative IS
+payoff and was taken forward as the best IS candidate for the full 11-step
+suite. It is not a clear winner: its return is lower and its DD is higher.
+
+### Full 11-step comparison: DefensiveCoreV3 vs CandRetry
+
+| Step | Check | DefensiveCoreV3 | CandRetry |
+|---|---|---|---|
+| 1 | Costs | PASS: 0.16799%/side + 1 tick; daily 0.35% RT; swap N/A | Same |
+| 2 | IS 44d tick | 4/5; ret -1.6508%, excess +4.2353%, DD 3.44%, exp 0.5707, RT 120, payoff -1,051.66 | 4/5; ret -2.5177%, excess +3.3684%, DD 3.96%, exp 0.5521, RT 253, payoff -684.45 |
+| 3 | OOS 20d tick | **4/5**; ret -1.1073%, excess +2.4342%, DD 2.62%, exp 0.5442, RT 25, win 0.00%, payoff -2,647.54 | **4/5**; ret -1.9287%, excess +1.6128%, DD 2.69%, exp 0.5249, RT 52, win 21.15%, payoff -2,332.35 |
+| 4 | Sensitivity +/-20% (64d ticks) | TP-: 4/5 payoff -1,316.23; TP+: 4/5 -981.11; SL-: 4/5 -694.99; SL+: 4/5 -1,085.47 -> FAIL | TP-: 4/5 -1,044.87; TP+: 4/5 -901.69; SL-: 4/5 -978.64; SL+: 4/5 -753.47 -> FAIL |
+| 5 | Sample size | Daily 158.5 RT/yr; tick IS 54.5, OOS 25.0, full 47.5 RT/20d -> PASS | Daily 158.5 RT/yr (daily model ignores retry); tick IS 115.0, OOS 52.0, full 103.8 RT/20d -> PASS |
+| 6 | Market regimes (daily) | Bull +18.12% (ex -44.45%), Sideways +5.74% (+10.13%), Bear -6.54% (+18.13%) | Same daily model |
+| 7 | Yearly (daily) | 2024 partial -0.68% DD 4.98% Calmar -0.14; 2025 +2.60% DD 8.33% Calmar +0.31; 2026 partial +14.55% DD 4.29% Calmar +3.39 | Same daily model |
+| 8 | Full 64d tick | **4/5**; ret -1.3354%, excess +7.3778%, DD 3.44%, exp 0.5619, RT 152, payoff -988.85, err 0, MATCH | **4/5**; ret -4.1710%, excess +4.5423%, DD 4.84%, exp 0.5516, RT 332, payoff -1,175.82, err 0, MATCH |
+| 8 | Fresh process/day 64d | **4/5**; ret -2.3894%, excess +6.3239%, DD 3.50%, exp 0.5626, RT 137, payoff -1,770.54, err 0, MATCH | **4/5**; ret -2.9834%, excess +5.7299%, DD 3.94%, exp 0.5539, RT 297, payoff -844.85, err 0, MATCH |
+| 9 | Cost stress 1.5x / 2.0x | 1.5x: ret +11.25%, excess -5.72%, payoff 2,799.24; 2.0x: ret +6.05%, excess -10.93%, payoff 1,537.41 | Same daily model |
+| 10 | Monte Carlo OOS | 25 trades, P(payoff>0) = 0.0%, mean -2,647.54, p95 worst DD 0.87% | 52 trades, P(payoff>0) = 0.1%, mean -2,332.35, p95 worst DD 1.78% |
+| 11 | Walk-forward daily 20d | 127 overlapping: 5/5 58.3%, payoff 63.0%, med Calmar +0.027; 32 independent: 5/5 59.4%, payoff 62.5% | Same daily model |
+
+### Statistical warnings (what is not meaningful on this dataset)
+
+- **20-day OOS is one short path.** V3 OOS has 25 closed lots and a 0% win
+  rate. Slice 2 earlier had 45 lots and a 100% win rate. That swing is path
+  and boundary effects, not an estimate of edge. The OOS check is a veto, not
+  a statistically strong test.
+- **The +/-20% sensitivity grid is one 64-day path.** Four runs per strategy
+  cannot prove robustness; it only catches fragile parameter cliffs.
+- **The 100 RT/year target is a heuristic.** Many round-trips come from small
+  refill lots closed by the same exit event, so they are correlated.
+- **Daily regime and yearly numbers are descriptive.** 2024 starts in April
+  (181 days) and 2026 ends on 2026-12-14 (229 days). Only 2025 is a full
+  calendar year; there are only a few regime episodes.
+- **Cost stress, daily screen and yearly/regime tables ignore tick mechanics.**
+  They have no intraday TP/SL, no partial-fill tick cap and no tick slippage.
+  They cannot validate CandRetry: its daily numbers are identical to V3 by
+  construction.
+- **Monte Carlo assumes independent trades.** The 25-52 OOS lots share the
+  same symbols, exits and market regime. The bootstrap probability is not a
+  live probability.
+- **Walk-forward windows overlap.** 127 rolling windows reuse the same days;
+  only 32 are non-overlapping, and even they reuse the same 2024-2026 history.
+
+### Verdict
+
+`CandRetry` fails every key check: OOS 5/5 (4/5), full 64d 5/5 (4/5), fresh
+process per day 5/5 (4/5), and all four +/-20% sensitivity runs. No candidate
+passes all key checks. **No `research/DefensiveCoreV4.py` was created.** Keep
+`research/DefensiveCoreV3.py` as the safest available strategy, with the known
+risk that its Expected Payoff is negative on this 64-day tick sample.
+
+## Exit diagnostic: why DefensiveCoreV3 has negative Expected Payoff
+
+Tool: `research/diag_v3_exits.py`. It replays the 64-day transaction log and
+classifies each closed lot by the first exit condition that fired on its
+closing sell order. The lot totals match the engine exactly (152 lots,
+-150,305.19 THB before the engine's public P&L line).
+
+| Exit cause | Lots | Win rate | Avg P&L (THB) | Total P&L (THB) |
+|---|---|---|---|---|
+| Take-profit (+2.5%) | 81 | 100.0% | +2,479.17 | +200,812.79 |
+| Stop-loss (-5.0%) | 71 | 0.0% | -4,945.32 | -351,117.97 |
+| Rank rotation (primary) | 0 | - | - | - |
+| Trend break (primary) | 0 | - | - | - |
+| **All closed lots** | **152** | **53.3%** | **-988.85** | **-150,305.19** |
+
+Findings:
+
+1. **Rotation is not the problem.** No sell was triggered by the rank
+   rotation rule. One TP lot also flagged rotation; one SL lot also flagged
+   trend break. Both were triggered by TP/SL first.
+2. **The payoff ratio is the main cause.** Wins earn +2.5% and losses lose
+   -5.0%, so each loss is about twice each win. At a 53.3% win rate the mean
+   is negative: 0.533 x 2,479 - 0.467 x 4,945 = -989 THB.
+3. **Losses are also larger in size.** Average initial volume is 1,237 shares
+   for winning lots and 2,213 shares for losing lots. Losing positions stay
+   open longer and receive more refill buys.
+4. **Slow partial exits add loss drag.** A market sell fills at most the
+   volume of one tick, and V3 tries one sell per symbol per day. 29 loss lots
+   closed on a later day than their first exit trigger, with -118,340 THB in
+   total. Example: PTT opened 2026-09-09, first stop trigger 2026-10-08,
+   closed 2026-11-23 for -100,815 THB (46 days).
+
+### V3 in three fresh 20-day tick slices
+
+Each slice starts from 10,000,000 THB with no holdings. Reports:
+`research/results/DefensiveCoreV3_slice{1,2,3}.json`.
+
+| Slice | Dates | Days | Stocks | Return | Excess | Max DD | BM DD | Avg Exp | RT | Win Rate | Payoff | Gates |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 2026-09-09 -> 2026-10-06 | 20 | 7 | -2.4163% | +0.5217% | 2.42% | 4.10% | 0.5857 | 37 | 43.2% | -41.82 | **4/5** (payoff) |
+| 2 | 2026-10-07 -> 2026-11-06 | 20 | 9 | -0.0374% | +5.1937% | 1.39% | 6.18% | 0.5236 | 45 | 100.0% | +2,001.78 | **5/5** |
+| 3 | 2026-11-09 -> 2026-12-14 | 24 | 8 | +0.0213% | +1.4520% | 2.56% | 5.83% | 0.5476 | 37 | 54.1% | -282.42 | **4/5** (payoff) |
+
+The DD gate, round-trip gate, stock-count gate and exposure gate pass in all
+three slices. The payoff gate passes in 1 of 3 slices. In slice 2 the win rate
+is 100% only because losing lots that are still open at the end of the window
+are not counted as closed round-trips.
+
+## Candidate exit fixes (64-day tick test): no V4
+
+Three minimal fixes were tested on the full 64-day tick run. Files:
+`research/CandTP50.py`, `research/CandRetry.py`, `research/CandTP50Retry.py`.
+Reports: `research/results/Cand*_64d.json`. All round-trip checks are MATCH,
+all runs have 0 error log entries, and all keep Max DD <= 4.0% except the
+retry-only run (4.84%).
+
+| Strategy | Gates | Return | Excess | Max DD | Avg Exp | RT | Win Rate | Avg Gain | Avg Loss | Payoff |
+|---|---|---|---|---|---|---|---|---|---|---|
+| DefensiveCoreV3 (baseline) | 4/5 | -1.3354% | +7.3778% | 3.44% | 0.5619 | 152 | 53.29% | 2,479.17 | 4,945.32 | **-988.85** |
+| TP 5.0% (symmetric with SL) | 4/5 | -1.5356% | +7.1776% | 3.40% | 0.5628 | 120 | 42.50% | 3,748.08 | 4,706.25 | **-1,113.16** |
+| Same-day exit retry | 4/5 | -4.1710% | +4.5423% | 4.84% | 0.5516 | 332 | 56.93% | 1,404.74 | 4,586.49 | **-1,175.82** |
+| TP 5.0% + exit retry | 4/5 | -2.4578% | +6.2554% | 4.06% | 0.5792 | 226 | 46.02% | 2,383.65 | 3,907.08 | **-1,012.23** |
+
+Each fix fails the same gate: `expected_payoff_gt_0`.
+
+1. **TP 5.0%** makes the average win larger (+3,748 vs +2,479), but the win
+   rate falls from 53.3% to 42.5%. The mean stays negative, and return falls.
+2. **Exit retry** raises the win rate to 56.9%, but partial sells create many
+   more small lots (332 round-trips vs 152). Average gain falls to +1,405,
+   turnover rises, and return drops to -4.17%. This agrees with the older
+   16-day V2 test that rejected repeated same-day sells.
+3. **Combining both** is the closest on payoff (-1,012) but still negative,
+   with higher drawdown and more churn than V3.
+
+Because no fix passes 5/5 on the 64-day tick run, the slice tests and the
+fresh-process-per-day check were not run for the candidates. **Decision: keep
+DefensiveCoreV3. No `research/DefensiveCoreV4.py` was created.**
+
+## Updated daily baseline (652 days, 2024-04-01 -> 2026-12-14)
+
+Both tools were re-run on 2026-12-15 on the refreshed daily history.
+Outputs: `research/results/screen_daily_2026-12-14.md` and
+`research/results/stress_20d_2026-12-14.md`.
+
+### Daily screen (652 days)
+
+| Design | Total Return | Benchmark | Excess | Max DD | Calmar | Avg Exposure | Turnover |
+|---|---|---|---|---|---|---|---|
+| E_invvol_binary (V2) | +9.47% | +17.09% | -7.62% | 12.27% | +0.29 | 0.601 | 8.99x |
+| E_hyst12 (V3-type hysteresis) | +17.53% | +17.09% | +0.44% | 10.20% | +0.63 | 0.601 | 3.87x |
+| E_hyst12_s7 (V3 slots) | +12.40% | +17.09% | -4.68% | 12.81% | +0.36 | 0.603 | 4.56x |
+
+The daily screen still supports inverse-vol sizing and rank-buffer
+hysteresis. E_hyst12 now beats V2 on total return, excess, max DD, Calmar and
+turnover. Regime excess for E_hyst12: Bull -42.28%, Sideways +10.25%,
+Bear +16.96% (V2: -49.67%, +8.85%, +17.49%). The Bear cost remains small.
+
+### Rolling 20-day gate stress test (127 windows)
+
+| Design | 5/5 pass | Payoff > 0 | Median Calmar | Full 652d Payoff | Full 652d Total |
+|---|---|---|---|---|---|
+| V2 | 52.8% | 62.2% | -0.039 | +2,015.68 | +7.37% |
+| V2_s7 (V3 slots, no buffer) | 55.9% | 59.8% | -0.113 | +1,728.76 | +7.19% |
+| V2_s7_hyst (V3 rules) | 57.5% | 63.0% | +0.015 | +3,619.48 | +14.66% |
+| V2_tp20 | 60.6% | 66.1% | +0.066 | +2,069.90 | +8.50% |
+| V2_tp40 | 40.9% | 54.3% | +0.050 | +3,792.44 | +11.78% |
+| V2_s7_hyst_tp40 | 40.9% | 55.1% | +0.070 | +5,122.78 | +16.91% |
+
+The daily model still gives V3 rules a positive 652-day payoff (+3,619 THB)
+and a 57.5% 5/5 window pass rate. The negative 64-day tick payoff is therefore
+a short-window tick-execution result, not a failure of the daily rules. Higher
+TP lifts payoff in the daily model but lowers the 20-day round-trip pass rate.
 
 ## Daily screen (628 days, 2023-09-21 -> 2026-11-06)
 
@@ -350,6 +551,14 @@ python tools/backtest.py --file research/DefensiveCoreV3.py --days all --team de
 python tools/backtest.py --file research/BaselineLowVolSwing.py --days all --team baseline_lvswing --json-out research/results/BaselineLowVolSwing_64d.json
 ```
 ```bash
+# Exit diagnostic on the 64-day V3 run
+PYTHONPATH=. python research/diag_v3_exits.py
+
+# Updated daily baseline (data to 2026-12-14)
+python tools/screen_daily.py --out research/results/screen_daily_2026-12-14.md
+python tools/stress_20d.py --out research/results/stress_20d_2026-12-14.md
+
+# Older 628-day outputs
 python tools/screen_daily.py --out research/results/screen_daily.md
 python tools/stress_20d.py --out research/results/stress_20d.md
 python tools/validate_submission.py --file research/DefensiveCoreV2.py --dry-run
